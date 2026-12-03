@@ -6,7 +6,16 @@ test("landing page renders the Spark Pass brand", async ({ page }) => {
   await expect(page).toHaveTitle(/Spark Pass/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("一个账号，通行星火生态");
   await expect(page.getByText("星火社区统一身份认证中心")).toBeVisible();
-  await expect(page.getByText("工程初始化")).toBeVisible();
+  await expect(page.getByRole("link", { name: "登录" })).toBeVisible();
+});
+
+test("login page renders the Flarum login form", async ({ page }) => {
+  await page.goto("/login");
+
+  await expect(page.getByRole("heading", { name: "登录星火通行证" })).toBeVisible();
+  await expect(page.getByLabel("用户名或邮箱")).toBeVisible();
+  await expect(page.getByLabel("密码")).toBeVisible();
+  await expect(page.getByRole("button", { name: "登录" })).toBeVisible();
 });
 
 test("unknown routes render the 404 page", async ({ page }) => {

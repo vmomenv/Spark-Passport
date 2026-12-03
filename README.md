@@ -4,8 +4,8 @@ Spark Pass 是星火社区生态的统一身份认证中心（Identity Provider�
 Flarum 账户登录，其他项目通过标准 OAuth 2.0 / OpenID Connect 接入，不直接接触
 Flarum 密码或内部认证逻辑。
 
-> 当前处于**阶段一：工程初始化**。登录、授权、个人中心与管理后台尚未实现，页面不会
-> 提供可用的登录入口，也不会伪造认证结果。
+> 当前已实现 Flarum 账户登录、服务端 Session、登录设备管理与退出登录。
+> OIDC 授权、应用管理与完整管理后台仍在后续阶段，不会伪造认证结果。
 
 ## 技术栈
 
@@ -132,6 +132,8 @@ TEST_DATABASE_URL="$TEST_DATABASE_URL" pnpm test
 - `SESSION_SECRET`：至少 32 字符，用 `openssl rand -hex 32` 生成。
 - `OIDC_ISSUER`：OIDC Issuer，生产环境为 `https://passport.spark-app.store`。
 - `FLARUM_WEBHOOK_SECRET`：接收 Flarum Webhook 的 HMAC 密钥，至少 32 字符。
+- `FLARUM_BRIDGE_URL`：Flarum 站点地址，例如 `https://bbs.spark-app.store`。
+- `FLARUM_BRIDGE_SECRET`：调用 Flarum Bridge 的 HMAC 密钥，至少 32 字符。
 - `POSTGRES_PASSWORD`：Docker Compose 必填，生产环境禁止使用示例值。
 
 ## Docker Compose
@@ -192,6 +194,30 @@ pnpm lint:php      # PHP 语法检查
 
 当前环境未安装 Composer/Flarum，因此尚未在真实 Flarum 实例中执行扩展集成测试；
 扩展 README 提供了完整联调清单。
+
+## 登录与会话
+
+已实现：
+
+- `GET /api/auth/csrf`：登录页双提交 CSRF。
+- `POST /api/auth/login`：通过 Flarum Bridge 验证密码，创建服务端 Session。
+- `POST /api/auth/logout`：撤销当前 Session 并清除 Cookie。
+- `GET /api/auth/session`、`GET /api/me`：当前用户资料。
+- `GET /api/me/sessions`：登录设备列表。
+- `DELETE /api/me/sessions/:id`：撤销单个设备。
+- `POST /api/me/sessions/revoke-all`：撤销全部会话。
+
+安全策略：
+
+- Session Token 只以 SHA-256 哈希存入数据库；Cookie 为 `HttpOnly`、`SameSite=Lax`，
+  生产环境启用 `Secure`。
+- 闲置 7 天、绝对 30 天过期，支持滑动续期。
+- 登录失败统一响应，不泄露账户是否存在。
+- Redis 限流：IP 20 次 / 15 分钟，账户 10 次 / 15 分钟。
+- 登录、失败、封禁、退出、设备撤销均写入 `audit_logs`。
+- 用户封禁/删除时撤销全部 Session，Session 校验也会拒绝非 active 用户。
+
+前端页面：`/login` 与 `/account`（账户资料与登录设备管理）。
 
 ## 安全约定
 

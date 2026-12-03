@@ -1,5 +1,7 @@
-import type { DatabaseClient, Prisma } from "@spark-pass/database";
+import type { DatabaseClient, Prisma, User } from "@spark-pass/database";
 
+import { AuditService } from "../auth/audit.service.js";
+import { SessionService } from "../auth/session.service.js";
 import { ExternalIdentityService } from "../identities/external-identity.service.js";
 import {
   flarumWebhookSchema,
@@ -27,12 +29,16 @@ export interface WebhookRequestInput {
 
 export class FlarumWebhookService {
   private readonly identities: ExternalIdentityService;
+  private readonly sessions: SessionService;
+  private readonly audit: AuditService;
 
   constructor(
     private readonly database: DatabaseClient,
     private readonly secret: string,
   ) {
     this.identities = new ExternalIdentityService(database);
+    this.sessions = new SessionService(database);
+    this.audit = new AuditService(database);
   }
 
   async receive(input: WebhookRequestInput): Promise<WebhookReceiveResult> {
@@ -114,7 +120,20 @@ export class FlarumWebhookService {
     signature: string | null,
   ): Promise<WebhookReceiveResult> {
     try {
-      await this.applyEvent(payload);
+      const affectedUser = await this.applyEvent(payload);
+
+      if (
+        affectedUser &&
+        (payload.event === "user.suspended" || payload.event === "user.deleted")
+      ) {
+        await this.sessions.revokeAll(affectedUser.id, payload.event);
+        await this.audit.record({
+          action: "session.revoked_by_ban",
+          targetType: "user",
+          targetId: affectedUser.id,
+          metadata: { reason: payload.event },
+        });
+      }
 
       await this.database.webhookEvent.update({
         where: {
@@ -152,15 +171,14 @@ export class FlarumWebhookService {
     }
   }
 
-  private async applyEvent(payload: FlarumWebhookPayload): Promise<void> {
+  private async applyEvent(payload: FlarumWebhookPayload): Promise<User | null> {
     const user = payload.data.user;
 
     if (payload.event === "user.deleted") {
-      await this.identities.markDeletedByExternalIdentity(user.id);
-      return;
+      return this.identities.markDeletedByExternalIdentity(user.id);
     }
 
-    await this.identities.resolveFlarumUser({
+    const resolved = await this.identities.resolveFlarumUser({
       externalId: user.id,
       username: user.username,
       email: user.email,
@@ -168,6 +186,8 @@ export class FlarumWebhookService {
       avatarUrl: user.avatar,
       status: user.status,
     });
+
+    return resolved.user;
   }
 
   private async findEvent(eventId: string) {
