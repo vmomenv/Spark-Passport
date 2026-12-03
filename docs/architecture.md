@@ -114,6 +114,10 @@ Webhook 使用 HMAC-SHA256、时间戳、请求 ID 与幂等表 `webhook_events`
 - 用户服务：创建、按 ID/邮箱查询、唯一冲突映射为领域错误。
 - 外部身份服务：Flarum 资料规范化、事务内创建用户与映射、唯一约束竞争后的重读、
   已验证邮箱关联、未验证邮箱拒绝接管、每次登录同步权威资料。
+- Flarum Bridge 扩展（`flarum-extension/spark-pass-bridge`）：基于 Flarum 1.8.22
+  源码实现密码认证、资料/状态查询、HMAC 请求签名与签名 Webhook。
+- Webhook 接收端：`POST /internal/webhooks/flarum`，校验 HMAC、时间戳、事件头，
+  通过 `UNIQUE(provider, external_event_id)` 幂等入库，并应用用户资料/封禁/删除事件。
 
 未实现：
 

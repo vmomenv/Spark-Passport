@@ -34,13 +34,16 @@
 - [x] 编写身份同步服务与测试。
 - [ ] 增加数据库健康检查与迁移验证脚本（留待阶段四统一实现）。
 
-## 阶段三：Flarum Bridge
+## 阶段三：Flarum Bridge（基础完成）
 
-- [ ] 检查 Flarum 1.x 安装版本与扩展 API 源码。
-- [ ] 创建 `spark-pass-bridge` 扩展骨架。
-- [ ] 实现账户认证、用户查询、状态查询接口。
-- [ ] 实现 HMAC Webhook、防重放与幂等。
-- [ ] 编写扩展测试与真实联调脚本。
+- [x] 检查 Flarum 1.x 安装版本与扩展 API 源码（v1.8.22）。
+- [x] 创建 `spark-pass-bridge` 扩展骨架。
+- [x] 实现账户认证、用户查询、状态查询接口。
+- [x] 实现 HMAC 请求签名、时间戳校验与防重放。
+- [x] 实现签名 Webhook 与 3 次重试。
+- [x] 实现 Spark Pass Webhook 接收端、签名校验、数据库幂等与事件应用。
+- [x] 编写 PHP 纯逻辑测试与 Node 真实 PostgreSQL 集成测试。
+- [ ] 在真实 Flarum 1.8 实例中执行扩展集成测试（当前环境无 Composer/Flarum 运行时）。
 
 ## 阶段四：用户登录与 Session
 

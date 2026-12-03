@@ -12,6 +12,7 @@ const envSchema = z.object({
   DATABASE_URL: z.url(),
   REDIS_URL: z.url(),
   SESSION_SECRET: z.string().min(32, "SESSION_SECRET must be at least 32 characters"),
+  FLARUM_WEBHOOK_SECRET: z.string().min(32, "FLARUM_WEBHOOK_SECRET must be at least 32 characters"),
   TRUST_PROXY: booleanFromString,
 });
 

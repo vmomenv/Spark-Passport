@@ -44,6 +44,7 @@ services:
       REDIS_URL: redis://redis:6379
       OIDC_ISSUER: ${OIDC_ISSUER:-https://passport.spark-app.store}
       SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET is required}
+      FLARUM_WEBHOOK_SECRET: ${FLARUM_WEBHOOK_SECRET:?FLARUM_WEBHOOK_SECRET is required}
       TRUST_PROXY: "true"
     depends_on:
       db:

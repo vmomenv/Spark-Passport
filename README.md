@@ -131,6 +131,7 @@ TEST_DATABASE_URL="$TEST_DATABASE_URL" pnpm test
 - `REDIS_URL`：Redis 连接串。
 - `SESSION_SECRET`：至少 32 字符，用 `openssl rand -hex 32` 生成。
 - `OIDC_ISSUER`：OIDC Issuer，生产环境为 `https://passport.spark-app.store`。
+- `FLARUM_WEBHOOK_SECRET`：接收 Flarum Webhook 的 HMAC 密钥，至少 32 字符。
 - `POSTGRES_PASSWORD`：Docker Compose 必填，生产环境禁止使用示例值。
 
 ## Docker Compose
@@ -165,6 +166,32 @@ curl http://localhost:8080/api/health
 
 完整定义见 `packages/database/prisma/schema.prisma`，迁移文件见
 `packages/database/prisma/migrations/`。
+
+## Flarum Bridge
+
+`flarum-extension/spark-pass-bridge` 是 Flarum 1.x 扩展，已基于 Flarum
+**v1.8.22** 源码实现：
+
+- `POST /api/spark-pass/authenticate`：调用 `UserRepository::findByIdentification`
+  与 `User::checkPassword`，不读取密码哈希。
+- `GET /api/spark-pass/users/:id`：返回用户资料。
+- `GET /api/spark-pass/users/:id/status`：返回 `active` / `suspended`。
+- HMAC-SHA256 请求签名、±300 秒时间戳窗口、请求 ID 防重放。
+- `user.created` / `updated` / `suspended` / `unsuspended` / `deleted` 签名 Webhook，
+  最多重试 3 次。
+- 接收端 `POST /internal/webhooks/flarum` 校验签名并按事件 ID 幂等入库。
+
+安装与配置见
+[`flarum-extension/spark-pass-bridge/README.md`](flarum-extension/spark-pass-bridge/README.md)，
+源码依据见 [`docs/flarum-bridge-research.md`](docs/flarum-bridge-research.md)。
+
+```bash
+pnpm test:bridge   # PHP 纯逻辑测试，无需 Flarum
+pnpm lint:php      # PHP 语法检查
+```
+
+当前环境未安装 Composer/Flarum，因此尚未在真实 Flarum 实例中执行扩展集成测试；
+扩展 README 提供了完整联调清单。
 
 ## 安全约定
 
