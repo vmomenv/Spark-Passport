@@ -15,6 +15,8 @@
     "typecheck": "pnpm --filter @spark-pass/shared build && pnpm -r typecheck",
     "test": "pnpm -r --if-present test",
     "test:integration": "pnpm --filter @spark-pass/api exec vitest run integration",
+    "test:bridge": "php flarum-extension/spark-pass-bridge/tests/run.php",
+    "lint:php": "find flarum-extension -name '*.php' -print0 | xargs -0 -n1 php -l",
     "test:e2e": "playwright test",
     "lint": "eslint .",
     "format": "prettier --write .",
