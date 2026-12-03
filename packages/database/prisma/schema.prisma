@@ -77,8 +77,9 @@ model ExternalIdentity {
 
 model OAuthClient {
   id               String     @id @default(uuid()) @db.Uuid
-  clientId         String     @unique @map("client_id")
-  clientSecretHash String?    @map("client_secret_hash")
+  clientId              String  @unique @map("client_id")
+  clientSecretHash      String? @map("client_secret_hash")
+  clientSecretEncrypted String? @map("client_secret_encrypted")
   name             String
   description      String?
   clientType       ClientType @default(confidential) @map("client_type")

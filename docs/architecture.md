@@ -77,8 +77,10 @@ Flarum ID 永远不作为 OIDC `sub` 返回。
 - `grant_id` / `uid` / `user_code`：按 Grant、用户、设备码检索。
 - `expires_at` / `consumed_at`：过期与单次消费语义。
 
-Adapter 必须在阶段五实现 `find`、`upsert`、`consume`、`destroy`、
-`revokeByGrantId`，并处理过期清理。接口以安装版本的源码为准。
+Adapter 已按 oidc-provider 9.16.0 的 `Adapter` 接口实现：
+`upsert`、`find`、`findByUid`、`findByUserCode`、`consume`、`destroy`、
+`revokeByGrantId`。过期记录在读取时清理，`consume` 使用 PostgreSQL 原子更新，
+重复消费会抛错，Grant 撤销删除其全部成员。
 
 ## 6. 登录与会话实现
 
@@ -132,11 +134,15 @@ Webhook 使用 HMAC-SHA256、时间戳、请求 ID 与幂等表 `webhook_events`
   源码实现密码认证、资料/状态查询、HMAC 请求签名与签名 Webhook。
 - Webhook 接收端：`POST /internal/webhooks/flarum`，校验 HMAC、时间戳、事件头，
   通过 `UNIQUE(provider, external_event_id)` 幂等入库，并应用用户资料/封禁/删除事件。
+- OIDC Provider：Authorization Code + PKCE S256、Discovery、JWKS、ID Token、
+  UserInfo、Refresh Token Rotation/Reuse Detection、Revocation、Introspection、
+  RP-Initiated Logout 与 Provider Session。
+- PostgreSQL Adapter、RS256 签名密钥持久化、AES-256-GCM 加密 Client Secret。
+- 本地 Flarum 1.8 Docker 环境（`deploy/local-flarum`）。
 
 未实现：
 
-- Flarum Bridge、真实登录、Session、OIDC Provider、Client 管理、个人中心、
-  管理后台、TLS 与备份。
+- OAuth Client 管理后台、授权同意页面 UI、个人中心、管理后台、TLS 与备份。
 
 ## 10. 关键决策
 

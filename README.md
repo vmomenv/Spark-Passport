@@ -4,8 +4,9 @@ Spark Pass 是星火社区生态的统一身份认证中心（Identity Provider�
 Flarum 账户登录，其他项目通过标准 OAuth 2.0 / OpenID Connect 接入，不直接接触
 Flarum 密码或内部认证逻辑。
 
-> 当前已实现 Flarum 账户登录、服务端 Session、登录设备管理与退出登录。
-> OIDC 授权、应用管理与完整管理后台仍在后续阶段，不会伪造认证结果。
+> 当前已实现 Flarum 账户登录、服务端 Session、设备管理、退出登录，以及标准
+> OpenID Connect Provider（Authorization Code + PKCE）。OAuth Client 管理后台与
+> 完整授权页面仍在后续阶段。
 
 ## 技术栈
 
@@ -134,6 +135,8 @@ TEST_DATABASE_URL="$TEST_DATABASE_URL" pnpm test
 - `FLARUM_WEBHOOK_SECRET`：接收 Flarum Webhook 的 HMAC 密钥，至少 32 字符。
 - `FLARUM_BRIDGE_URL`：Flarum 站点地址，例如 `https://bbs.spark-app.store`。
 - `FLARUM_BRIDGE_SECRET`：调用 Flarum Bridge 的 HMAC 密钥，至少 32 字符。
+- `CLIENT_SECRET_ENCRYPTION_KEY`：64 位十六进制（32 字节）AES-256-GCM 密钥，用于加密
+  数据库中的 OAuth Client Secret。
 - `POSTGRES_PASSWORD`：Docker Compose 必填，生产环境禁止使用示例值。
 
 ## Docker Compose
@@ -218,6 +221,50 @@ pnpm lint:php      # PHP 语法检查
 - 用户封禁/删除时撤销全部 Session，Session 校验也会拒绝非 active 用户。
 
 前端页面：`/login` 与 `/account`（账户资料与登录设备管理）。
+
+## OpenID Connect Provider
+
+Issuer：`OIDC_ISSUER`，生产环境为 `https://passport.spark-app.store`。
+
+已实现端点：
+
+- `GET /.well-known/openid-configuration`
+- `GET /jwks`
+- `GET /auth`（Authorization Code Flow）
+- `POST /token`
+- `GET /userinfo`
+- `POST /revoke`
+- `POST /introspect`
+- `GET|POST /session/end`
+- `GET /interaction/:uid`、`POST /interaction/:uid/complete`（登录/授权交互）
+
+协议能力：
+
+- PKCE S256 强制启用，Authorization Code 60 秒、单次消费。
+- Access Token 15 分钟，Refresh Token 30 天并强制轮换，重用会撤销整条授权链。
+- RS256 ID Token，JWKS 公钥发布，签名密钥持久化到 `signing_keys`。
+- `openid` / `profile` / `email` / `offline_access` Scope。
+- 完整 PostgreSQL Adapter（`oidc_payloads`）：`upsert`、`find`、`findByUid`、
+  `findByUserCode`、`consume`、`destroy`、`revokeByGrantId`，包含过期、单次消费与
+  Grant 撤销语义。
+- Client Secret 使用 AES-256-GCM 加密存储，数据库不保存明文。
+
+初始化一个本地 OIDC Client：
+
+```bash
+pnpm oidc:seed-client
+```
+
+该命令只显示一次 Client Secret，数据库中保存的是加密值与哈希。
+
+### 本地 Flarum 联调
+
+```bash
+docker compose -f deploy/local-flarum/docker-compose.yml up -d --build
+```
+
+启动后论坛位于 `http://localhost:8080`，Bridge 已启用。详见
+[`deploy/local-flarum/README.md`](deploy/local-flarum/README.md)。
 
 ## 安全约定
 

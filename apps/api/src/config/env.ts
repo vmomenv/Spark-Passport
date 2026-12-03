@@ -15,6 +15,9 @@ const envSchema = z.object({
   FLARUM_WEBHOOK_SECRET: z.string().min(32, "FLARUM_WEBHOOK_SECRET must be at least 32 characters"),
   FLARUM_BRIDGE_URL: z.url(),
   FLARUM_BRIDGE_SECRET: z.string().min(32, "FLARUM_BRIDGE_SECRET must be at least 32 characters"),
+  CLIENT_SECRET_ENCRYPTION_KEY: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/, "CLIENT_SECRET_ENCRYPTION_KEY must be 64 lowercase hex characters"),
   TRUST_PROXY: booleanFromString,
 });
 

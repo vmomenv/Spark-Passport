@@ -55,13 +55,17 @@
 - [x] 退出登录与 CSRF 防护。
 - [x] 封禁/删除 Webhook 自动撤销全部 Session。
 
-## 阶段五：OIDC Provider
+## 阶段五：OIDC Provider（基础完成）
 
-- [ ] 配置 oidc-provider 与 PostgreSQL Adapter。
-- [ ] Authorization Code + PKCE、Refresh Token 轮换与重用检测。
-- [ ] JWKS、Discovery、UserInfo、Revoke、Introspect。
-- [ ] 签名密钥生成与轮换。
-- [ ] 协议级集成测试（错误 state/nonce/PKCE、过期/重复授权码等）。
+- [x] 配置 oidc-provider 9.16.0 与 PostgreSQL Adapter。
+- [x] Authorization Code + PKCE S256、Refresh Token 轮换与重用检测。
+- [x] JWKS、Discovery、UserInfo、Revoke、Introspect、Session End。
+- [x] 签名密钥生成、持久化与 JWKS 发布会话。
+- [x] 协议级集成测试（PKCE 错误、未登记回调、禁用 Client、Refresh 重用等）。
+- [x] Client Secret AES-256-GCM 加密存储。
+- [x] 本地 Flarum 1.8 Docker 测试环境。
+- [ ] 授权同意页面与 OIDC 交互页面 UI（阶段七）。
+- [ ] 签名密钥主动轮换与多进程滚动更新（阶段十）。
 
 ## 阶段六：OAuth Client 管理
 
