@@ -1,11 +1,12 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import { Button } from "@/components/ui/button";
 import { api, loginErrorMessage } from "@/lib/api";
 
 export function LoginPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [identification, setIdentification] = useState("");
   const [password, setPassword] = useState("");
   const [csrfToken, setCsrfToken] = useState("");
@@ -46,7 +47,10 @@ export function LoginPage() {
 
     try {
       await api.login({ identification: identification.trim(), password });
-      navigate("/account", { replace: true });
+      const returnTo = searchParams.get("returnTo");
+      const target =
+        returnTo && returnTo.startsWith("/") && !returnTo.startsWith("//") ? returnTo : "/account";
+      navigate(target, { replace: true });
     } catch (loginError) {
       setError(loginErrorMessage(loginError));
     } finally {

@@ -141,6 +141,8 @@ Webhook 使用 HMAC-SHA256、时间戳、请求 ID 与幂等表 `webhook_events`
 - 本地 Flarum 1.8 测试环境（`deploy/local-flarum`，宿主机 PHP + MariaDB）。
 - OAuth Client 管理 API：管理员权限、CRUD、归档、Scope/回调白名单、Secret 轮换、
   审计日志，并在变更后重建 oidc-provider。
+- 前端页面：登录、OIDC 授权/拒绝、退出、个人中心、授权应用与登录设备；
+  授权交互直连 `/interaction` API，应用列表直连 `/api/me/applications`。
 
 未实现：
 

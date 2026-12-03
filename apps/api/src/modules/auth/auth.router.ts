@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 
-import type { LoginSession, User } from "@spark-pass/database";
+import type { DatabaseClient, LoginSession, User } from "@spark-pass/database";
 import { Router } from "express";
 import { z } from "zod";
 
@@ -20,6 +20,7 @@ import {
 } from "./auth.middleware.js";
 import { clearAuthCookies, csrfCookieOptions, setAuthCookies } from "./cookies.js";
 import { FlarumBridgeError } from "./flarum-bridge-client.js";
+import { revokeOidcArtifactsForAccountAndClient } from "../oidc/revoke.js";
 import { CSRF_COOKIE_NAME, SessionService } from "./session.service.js";
 
 const loginSchema = z.object({
@@ -28,6 +29,7 @@ const loginSchema = z.object({
 });
 
 export interface AuthRouterDependencies {
+  database: DatabaseClient;
   sessions: SessionService;
   auth: AuthService;
   audit: AuditService;
@@ -60,7 +62,7 @@ function publicSession(session: LoginSession, currentSessionId: string) {
 }
 
 export function createAuthRouter(dependencies: AuthRouterDependencies): Router {
-  const { sessions, auth, audit, secureCookies } = dependencies;
+  const { database, sessions, auth, audit, secureCookies } = dependencies;
   const requireCsrf = createRequireCsrf(sessions);
   const router: Router = Router();
 
@@ -225,6 +227,94 @@ export function createAuthRouter(dependencies: AuthRouterDependencies): Router {
     if (sessionId === authContext.session.id) {
       clearAuthCookies(response, secureCookies);
     }
+
+    response.json({ status: "revoked" });
+  });
+
+  router.get("/me/applications", requireAuth, async (request, response) => {
+    const authContext = request.auth;
+
+    if (!authContext) {
+      response.status(401).json({ error: "unauthenticated" });
+      return;
+    }
+
+    const consents = await database.oAuthConsent.findMany({
+      where: { userId: authContext.user.id, revokedAt: null },
+      include: {
+        client: {
+          select: {
+            clientId: true,
+            name: true,
+            description: true,
+            isActive: true,
+            archivedAt: true,
+          },
+        },
+      },
+      orderBy: { grantedAt: "desc" },
+    });
+
+    response.json({
+      applications: consents.map((consent) => ({
+        id: consent.id,
+        clientId: consent.client.clientId,
+        name: consent.client.name,
+        description: consent.client.description,
+        scopes: consent.scopes,
+        grantedAt: consent.grantedAt,
+        clientActive: consent.client.isActive && consent.client.archivedAt === null,
+      })),
+    });
+  });
+
+  router.delete("/me/applications/:id", requireAuth, requireCsrf, async (request, response) => {
+    const authContext = request.auth;
+    const applicationIdParam = request.params.id;
+    const applicationId = typeof applicationIdParam === "string" ? applicationIdParam : "";
+
+    if (!authContext) {
+      response.status(401).json({ error: "unauthenticated" });
+      return;
+    }
+
+    if (!applicationId) {
+      response.status(400).json({ error: "invalid_request" });
+      return;
+    }
+
+    const consent = await database.oAuthConsent.findFirst({
+      where: {
+        id: applicationId,
+        userId: authContext.user.id,
+        revokedAt: null,
+      },
+      include: { client: { select: { clientId: true } } },
+    });
+
+    if (!consent) {
+      response.status(404).json({ error: "application_not_found" });
+      return;
+    }
+
+    await database.oAuthConsent.update({
+      where: { id: consent.id },
+      data: { revokedAt: new Date() },
+    });
+
+    await revokeOidcArtifactsForAccountAndClient(
+      database,
+      authContext.user.id,
+      consent.client.clientId,
+    );
+
+    await audit.record({
+      action: "application.revoked",
+      actorUserId: authContext.user.id,
+      targetType: "oauth_client",
+      targetId: consent.clientId,
+      metadata: { clientId: consent.client.clientId },
+    });
 
     response.json({ status: "revoked" });
   });

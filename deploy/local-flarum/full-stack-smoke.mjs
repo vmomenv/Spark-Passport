@@ -73,12 +73,15 @@ const query = new URLSearchParams({
 
 let response = await request(`/auth?${query}`);
 let location = response.headers.get("location") ?? "";
+const interactionUrl = new URL(location, apiBase);
+const uid = interactionUrl.searchParams.get("uid") ?? interactionUrl.pathname.split("/").pop();
 
-if (!location.startsWith("/interaction/")) {
+if (
+  !uid ||
+  (!interactionUrl.pathname.startsWith("/interaction/") && interactionUrl.pathname !== "/authorize")
+) {
   throw new Error(`Expected interaction redirect, got ${response.status} ${location}`);
 }
-
-const uid = location.split("/").pop();
 response = await request(`/interaction/${uid}/complete`, {
   method: "POST",
   headers: { "Content-Type": "application/json", "X-CSRF-Token": login.csrfToken },

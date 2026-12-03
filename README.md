@@ -132,6 +132,7 @@ TEST_DATABASE_URL="$TEST_DATABASE_URL" pnpm test
 - `REDIS_URL`：Redis 连接串。
 - `SESSION_SECRET`：至少 32 字符，用 `openssl rand -hex 32` 生成。
 - `OIDC_ISSUER`：OIDC Issuer，生产环境为 `https://passport.spark-app.store`。
+- `APP_URL`：前端地址；OIDC 交互会跳转到 `${APP_URL}/authorize`。
 - `FLARUM_WEBHOOK_SECRET`：接收 Flarum Webhook 的 HMAC 密钥，至少 32 字符。
 - `FLARUM_BRIDGE_URL`：Flarum 站点地址，例如 `https://bbs.spark-app.store`。
 - `FLARUM_BRIDGE_SECRET`：调用 Flarum Bridge 的 HMAC 密钥，至少 32 字符。
@@ -267,6 +268,22 @@ pnpm oidc:seed-client
 pnpm test:flarum       # 真实 Flarum Bridge 认证测试
 pnpm test:fullstack    # 真实登录 + OIDC 全链路（需 DEMO_CLIENT_SECRET）
 ```
+
+## 前端页面
+
+所有正式功能页面均连接真实 API，不使用静态假数据：
+
+| 路由                    | 功能                                        |
+| ----------------------- | ------------------------------------------- |
+| `/login`                | Flarum 账户登录，支持安全的 `returnTo` 回跳 |
+| `/authorize?uid=...`    | OIDC 授权页：应用信息、Scope、同意/拒绝     |
+| `/authorize/denied`     | 拒绝授权结果页，自动返回应用                |
+| `/logout`               | 退出确认与结果页，同时清除 OIDC SSO Cookie  |
+| `/account`              | 个人中心总览                                |
+| `/account/applications` | 已授权应用列表与撤销                        |
+| `/account/sessions`     | 登录设备管理与撤销                          |
+
+页面使用 React、Tailwind CSS、shadcn/ui 风格组件，中文优先并适配移动端。
 
 ## OAuth Client 管理 API
 

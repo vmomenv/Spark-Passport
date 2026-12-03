@@ -20,6 +20,27 @@ export interface ApiSession {
   idleExpiresAt: string;
 }
 
+export interface InteractionDetails {
+  uid: string;
+  clientId: string;
+  client: { name: string; description: string | null } | null;
+  scopes: string[];
+  prompt: string;
+  promptReasons: string[];
+  accountId: string | null;
+  sessionAccountId: string | null;
+}
+
+export interface AuthorizedApplication {
+  id: string;
+  clientId: string;
+  name: string;
+  description: string | null;
+  scopes: string[];
+  grantedAt: string;
+  clientActive: boolean;
+}
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -106,6 +127,36 @@ export const api = {
 
   me(): Promise<{ user: ApiUser }> {
     return request("/api/me");
+  },
+
+  interaction(uid: string): Promise<InteractionDetails> {
+    return request(`/interaction/${encodeURIComponent(uid)}`);
+  },
+
+  completeInteraction(uid: string): Promise<{ redirectTo: string }> {
+    return request(`/interaction/${encodeURIComponent(uid)}/complete`, {
+      method: "POST",
+      headers: { "X-Spark-Pass-Response": "json" },
+      body: JSON.stringify({}),
+    });
+  },
+
+  denyInteraction(uid: string): Promise<{ redirectTo: string }> {
+    return request(`/interaction/${encodeURIComponent(uid)}/deny`, {
+      method: "POST",
+      headers: { "X-Spark-Pass-Response": "json" },
+      body: JSON.stringify({}),
+    });
+  },
+
+  applications(): Promise<{ applications: AuthorizedApplication[] }> {
+    return request("/api/me/applications");
+  },
+
+  revokeApplication(id: string): Promise<{ status: string }> {
+    return request(`/api/me/applications/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
   },
 
   sessions(): Promise<{ sessions: ApiSession[] }> {

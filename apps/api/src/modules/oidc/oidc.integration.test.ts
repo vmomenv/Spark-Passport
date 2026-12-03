@@ -74,6 +74,7 @@ describeIntegration("OpenID Connect provider", () => {
     return {
       get: (path: string) => request(app).get(path).set("Host", host),
       post: (path: string) => request(app).post(path).set("Host", host),
+      delete: (path: string) => request(app).delete(path).set("Host", host),
     };
   }
 
@@ -467,6 +468,113 @@ describeIntegration("OpenID Connect provider", () => {
     const userinfo = await http().get("/userinfo").set("Authorization", `Bearer ${accessToken}`);
 
     expect(userinfo.status).toBe(401);
+  });
+
+  it("returns a JSON redirect target for the authorization UI", async () => {
+    const { jar, csrfToken } = await newClient();
+    const params = authorizationParams();
+    const { __verifier: _ignored, ...query } = params;
+    const response = await http().get("/auth").query(query).set("Cookie", jar.header());
+    jar.capture(response);
+    const uid = locationOf(response).split("/").pop();
+
+    const completed = await http()
+      .post(`/interaction/${uid}/complete`)
+      .set("Cookie", jar.header())
+      .set("X-CSRF-Token", csrfToken)
+      .set("X-Spark-Pass-Response", "json");
+
+    expect(completed.status).toBe(200);
+    expect(completed.body.redirectTo).toMatch(/\/auth\//);
+  });
+
+  it("returns client metadata for the authorization UI", async () => {
+    const { jar } = await newClient();
+    const params = authorizationParams();
+    const { __verifier: _ignored, ...query } = params;
+    const response = await http().get("/auth").query(query).set("Cookie", jar.header());
+    jar.capture(response);
+    expect(response.status).toBe(303);
+    const uid = locationOf(response).split("/").pop();
+
+    const details = await http().get(`/interaction/${uid}`).set("Cookie", jar.header());
+
+    expect(details.status).toBe(200);
+    expect(details.body).toMatchObject({
+      clientId: CLIENT_ID,
+      client: { name: "Spark Store" },
+      scopes: expect.arrayContaining(["openid", "profile", "email"]),
+    });
+  });
+
+  it("records consent, lists applications and revokes authorization", async () => {
+    const { jar, csrfToken } = await newClient();
+    const { response: redirected, verifier } = await authorizeAndGetCode(jar);
+    const code = new URL(locationOf(redirected)).searchParams.get("code") ?? "";
+    const tokens = await tokenRequest({
+      grant_type: "authorization_code",
+      code,
+      redirect_uri: REDIRECT_URI,
+      code_verifier: verifier,
+    });
+
+    const applications = await http().get("/api/me/applications").set("Cookie", jar.header());
+
+    expect(applications.status).toBe(200);
+    expect(applications.body.applications).toHaveLength(1);
+    expect(applications.body.applications[0]).toMatchObject({
+      name: "Spark Store",
+      clientId: CLIENT_ID,
+    });
+    const applicationId = applications.body.applications[0].id as string;
+
+    const revoked = await http()
+      .delete(`/api/me/applications/${applicationId}`)
+      .set("Cookie", jar.header())
+      .set("X-CSRF-Token", csrfToken);
+
+    expect(revoked.status).toBe(200);
+
+    const after = await http().get("/api/me/applications").set("Cookie", jar.header());
+    expect(after.body.applications).toEqual([]);
+
+    const userinfo = await http()
+      .get("/userinfo")
+      .set("Authorization", `Bearer ${tokens.body.access_token as string}`);
+    expect(userinfo.status).toBe(401);
+
+    const audit = await database.auditLog.findFirst({
+      where: { action: "application.revoked" },
+    });
+    expect(audit).not.toBeNull();
+  });
+
+  it("supports denying an authorization request", async () => {
+    const { jar, csrfToken } = await newClient();
+    const params = authorizationParams();
+    const { __verifier: _ignored, ...query } = params;
+    const response = await http().get("/auth").query(query).set("Cookie", jar.header());
+    jar.capture(response);
+    expect(response.status).toBe(303);
+    const uid = locationOf(response).split("/").pop();
+
+    const denied = await http()
+      .post(`/interaction/${uid}/deny`)
+      .set("Cookie", jar.header())
+      .set("X-CSRF-Token", csrfToken)
+      .set("X-Spark-Pass-Response", "json");
+
+    expect(denied.status).toBe(200);
+    const resume = new URL(denied.body.redirectTo as string);
+    expect(resume.pathname).toContain("/auth/");
+
+    const final = await http()
+      .get(`${resume.pathname}${resume.search}`)
+      .set("Cookie", jar.header());
+    expect(locationOf(final)).toContain("error=access_denied");
+
+    const applications = await http().get("/api/me/applications").set("Cookie", jar.header());
+    expect(applications.body.applications).toEqual([]);
   });
 
   it("reuses the OIDC session for a second authorization without interaction", async () => {

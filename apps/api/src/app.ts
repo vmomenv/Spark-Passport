@@ -101,6 +101,7 @@ export function createApp(options: AppOptions = {}): Express {
     app.use(
       "/api",
       createAuthRouter({
+        database: options.database,
         sessions,
         auth,
         audit,
@@ -113,6 +114,7 @@ export function createApp(options: AppOptions = {}): Express {
     app.use(
       "/interaction",
       createInteractionRouter({
+        database: options.database!,
         getProvider: getOidcProvider,
         sessions,
         secureCookies: options.secureCookies ?? false,
