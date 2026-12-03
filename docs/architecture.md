@@ -143,6 +143,8 @@ Webhook 使用 HMAC-SHA256、时间戳、请求 ID 与幂等表 `webhook_events`
   审计日志，并在变更后重建 oidc-provider。
 - 前端页面：登录、OIDC 授权/拒绝、退出、个人中心、授权应用与登录设备；
   授权交互直连 `/interaction` API，应用列表直连 `/api/me/applications`。
+- 管理后台：用户、应用、用户授权、登录/审计日志、Webhook、签名密钥、系统状态；
+  `/api/admin/*` 统一管理员守卫，并为每次访问写入 `admin.api_access` 审计。
 
 未实现：
 

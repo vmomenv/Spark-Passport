@@ -333,6 +333,155 @@ describeIntegration("OAuth client administration", () => {
     expect(response.body).toEqual({ error: "invalid_csrf" });
   });
 
+  it("lists and updates users with admin-only safeguards", async () => {
+    const list = await http().get("/api/admin/users?query=normal").set(as(adminSession));
+    expect(list.status).toBe(200);
+    expect(list.body.users).toHaveLength(1);
+    expect(list.body.users[0]).toMatchObject({ username: "normal_test", isAdmin: false });
+    const userId = list.body.users[0].id as string;
+
+    const detail = await http().get(`/api/admin/users/${userId}`).set(as(adminSession));
+    expect(detail.status).toBe(200);
+    expect(detail.body.user.sessions.length).toBeGreaterThanOrEqual(1);
+
+    const promoted = await http()
+      .patch(`/api/admin/users/${userId}`)
+      .set(as(adminSession))
+      .send({ isAdmin: true });
+    expect(promoted.status).toBe(200);
+    expect(promoted.body.user.isAdmin).toBe(true);
+
+    const adminId = (await database.user.findUniqueOrThrow({ where: { username: "admin_test" } }))
+      .id;
+    const selfDemote = await http()
+      .patch(`/api/admin/users/${adminId}`)
+      .set(as(adminSession))
+      .send({ isAdmin: false });
+    expect(selfDemote.status).toBe(400);
+    expect(selfDemote.body).toEqual({ error: "cannot_demote_self" });
+
+    const revoked = await http()
+      .post(`/api/admin/users/${userId}/revoke-sessions`)
+      .set(as(adminSession));
+    expect(revoked.status).toBe(200);
+
+    const audit = await database.auditLog.findFirst({
+      where: { action: "admin.user_updated" },
+    });
+    expect(audit).not.toBeNull();
+  });
+
+  it("lists and revokes user authorizations", async () => {
+    const created = await http()
+      .post("/api/admin/clients")
+      .set(as(adminSession))
+      .send(clientBody());
+    const userId = (await database.user.findUniqueOrThrow({ where: { username: "admin_test" } }))
+      .id;
+
+    const consent = await database.oAuthConsent.create({
+      data: {
+        userId,
+        clientId: created.body.client.id,
+        scopes: ["openid", "email"],
+      },
+    });
+
+    const list = await http().get("/api/admin/consents").set(as(adminSession));
+    expect(list.status).toBe(200);
+    expect(list.body.consents).toHaveLength(1);
+
+    const revoked = await http().delete(`/api/admin/consents/${consent.id}`).set(as(adminSession));
+    expect(revoked.status).toBe(200);
+
+    const stored = await database.oAuthConsent.findUniqueOrThrow({ where: { id: consent.id } });
+    expect(stored.revokedAt).not.toBeNull();
+
+    const audit = await database.auditLog.findFirst({
+      where: { action: "admin.consent_revoked" },
+    });
+    expect(audit).not.toBeNull();
+  });
+
+  it("lists audit and login logs", async () => {
+    await database.auditLog.create({
+      data: { action: "auth.login_failed", metadata: { reason: "invalid_credentials" } },
+    });
+
+    const auditLogs = await http().get("/api/admin/audit-logs?pageSize=10").set(as(adminSession));
+    expect(auditLogs.status).toBe(200);
+    expect(auditLogs.body.logs.length).toBeGreaterThan(0);
+    expect(
+      auditLogs.body.logs.some((entry: { action: string }) => entry.action === "admin.api_access"),
+    ).toBe(true);
+
+    const loginLogs = await http().get("/api/admin/login-logs").set(as(adminSession));
+    expect(loginLogs.status).toBe(200);
+    expect(loginLogs.body.logs[0].action).toBe("auth.login_failed");
+  });
+
+  it("lists webhook events and details", async () => {
+    const event = await database.webhookEvent.create({
+      data: {
+        provider: "flarum",
+        eventType: "user.updated",
+        externalEventId: "admin-webhook-1",
+        status: "failed",
+        payload: { event: "user.updated" },
+        error: "delivery failed",
+      },
+    });
+
+    const list = await http().get("/api/admin/webhook-events?status=failed").set(as(adminSession));
+    expect(list.status).toBe(200);
+    expect(list.body.events).toHaveLength(1);
+
+    const detail = await http().get(`/api/admin/webhook-events/${event.id}`).set(as(adminSession));
+    expect(detail.status).toBe(200);
+    expect(detail.body.event.payload).toEqual({ event: "user.updated" });
+  });
+
+  it("rotates and retires signing keys", async () => {
+    const before = await http().get("/api/admin/signing-keys").set(as(adminSession));
+    expect(before.status).toBe(200);
+    expect(before.body.keys.length).toBeGreaterThanOrEqual(1);
+
+    const rotated = await http().post("/api/admin/signing-keys/rotate").set(as(adminSession));
+    expect(rotated.status).toBe(201);
+
+    const after = await http().get("/api/admin/signing-keys").set(as(adminSession));
+    expect(after.body.keys.length).toBeGreaterThanOrEqual(2);
+
+    const oldKey = after.body.keys.find(
+      (key: { id: string; isActive: boolean }) => key.id !== rotated.body.key.id && key.isActive,
+    );
+
+    if (oldKey) {
+      const retired = await http()
+        .post(`/api/admin/signing-keys/${oldKey.id}/retire`)
+        .set(as(adminSession));
+      expect(retired.status).toBe(200);
+    }
+
+    const audit = await database.auditLog.findFirst({
+      where: { action: "signing_key.rotated" },
+    });
+    expect(audit).not.toBeNull();
+  });
+
+  it("reports system status", async () => {
+    const status = await http().get("/api/admin/system/status").set(as(adminSession));
+
+    expect(status.status).toBe(200);
+    expect(status.body).toMatchObject({
+      status: "ok",
+      database: true,
+      redis: true,
+      issuer: ISSUER,
+    });
+    expect(status.body.counts.users).toBeGreaterThanOrEqual(2);
+  });
+
   it("never exposes hashes or encrypted secrets in responses", async () => {
     const created = await http()
       .post("/api/admin/clients")

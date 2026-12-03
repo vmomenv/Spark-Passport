@@ -17,6 +17,23 @@ function toJwk(row: SigningKey) {
   };
 }
 
+export async function createSigningKey(database: DatabaseClient): Promise<SigningKey> {
+  const { publicKey, privateKey } = generateKeyPairSync("rsa", {
+    modulusLength: 2048,
+  });
+  const kid = randomBytes(12).toString("base64url");
+
+  return database.signingKey.create({
+    data: {
+      kid,
+      algorithm: "RS256",
+      publicKeyPem: publicKey.export({ type: "spki", format: "pem" }).toString(),
+      privateKeyPem: privateKey.export({ type: "pkcs8", format: "pem" }).toString(),
+      isActive: true,
+    },
+  });
+}
+
 export async function loadOrCreateSigningKeys(database: DatabaseClient): Promise<Jwks> {
   let rows = await database.signingKey.findMany({
     where: { isActive: true },
@@ -24,22 +41,7 @@ export async function loadOrCreateSigningKeys(database: DatabaseClient): Promise
   });
 
   if (rows.length === 0) {
-    const { publicKey, privateKey } = generateKeyPairSync("rsa", {
-      modulusLength: 2048,
-    });
-    const kid = randomBytes(12).toString("base64url");
-
-    const row = await database.signingKey.create({
-      data: {
-        kid,
-        algorithm: "RS256",
-        publicKeyPem: publicKey.export({ type: "spki", format: "pem" }).toString(),
-        privateKeyPem: privateKey.export({ type: "pkcs8", format: "pem" }).toString(),
-        isActive: true,
-      },
-    });
-
-    rows = [row];
+    rows = [await createSigningKey(database)];
   }
 
   return { keys: rows.map(toJwk) };
