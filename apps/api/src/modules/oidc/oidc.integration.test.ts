@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 
 import { Redis } from "ioredis";
 import { createDatabaseClient, type DatabaseClient } from "@spark-pass/database";
@@ -148,6 +148,14 @@ describeIntegration("OpenID Connect provider", () => {
         email: "alice@example.com",
         emailVerified: true,
         avatarUrl: "https://bbs.spark-app.example/avatar/alice.png",
+      },
+    });
+    await database.externalIdentity.create({
+      data: {
+        userId: user.id,
+        provider: "flarum",
+        externalId: "1024",
+        externalUsername: "alice",
       },
     });
   });
@@ -471,6 +479,62 @@ describeIntegration("OpenID Connect provider", () => {
     expect(second.response.status).toBe(303);
     expect(locationOf(second.response).startsWith(REDIRECT_URI)).toBe(true);
     expect(new URL(locationOf(second.response)).searchParams.get("code")).toBeTruthy();
+  });
+
+  it("revokes OIDC artifacts when the account is suspended by a webhook", async () => {
+    const { jar } = await newClient();
+    const { response: redirected, verifier } = await authorizeAndGetCode(jar);
+    const code = new URL(locationOf(redirected)).searchParams.get("code") ?? "";
+    const tokens = await tokenRequest({
+      grant_type: "authorization_code",
+      code,
+      redirect_uri: REDIRECT_URI,
+      code_verifier: verifier,
+    });
+    const accessToken = tokens.body.access_token as string;
+
+    const body = JSON.stringify({
+      event: "user.suspended",
+      event_id: "event-oidc-suspend-1",
+      occurred_at: new Date().toISOString(),
+      data: {
+        user: {
+          id: "1024",
+          username: "alice",
+          email: "alice@example.com",
+          email_verified: true,
+          avatar: null,
+          status: "suspended",
+        },
+      },
+    });
+    const timestamp = String(Math.floor(Date.now() / 1000));
+    const signature = createHmac("sha256", "webhook-secret-0123456789abcdef0123456789abcdef")
+      .update(`${timestamp}.${body}`)
+      .digest("hex");
+
+    const webhook = await http()
+      .post("/internal/webhooks/flarum")
+      .set("Content-Type", "application/json")
+      .set("X-Spark-Pass-Event", "user.suspended")
+      .set("X-Spark-Pass-Request-Id", "event-oidc-suspend-1")
+      .set("X-Spark-Pass-Timestamp", timestamp)
+      .set("X-Spark-Pass-Signature", signature)
+      .send(body);
+
+    expect(webhook.status).toBe(202);
+
+    const userinfo = await request(app)
+      .get("/userinfo")
+      .set("Host", "localhost:3000")
+      .set("Authorization", `Bearer ${accessToken}`);
+
+    expect(userinfo.status).toBe(401);
+    const remaining = await database.$queryRaw<Array<{ count: bigint }>>`
+      SELECT count(*)::bigint AS count FROM "oidc_payloads"
+      WHERE "payload"->>'accountId' = ${user.id}
+    `;
+    expect(Number(remaining[0]?.count ?? 0)).toBe(0);
   });
 
   it("supports a public client with PKCE and client authentication none", async () => {

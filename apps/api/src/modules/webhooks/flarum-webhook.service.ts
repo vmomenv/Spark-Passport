@@ -1,6 +1,7 @@
 import type { DatabaseClient, Prisma, User } from "@spark-pass/database";
 
 import { AuditService } from "../auth/audit.service.js";
+import { revokeOidcArtifactsForAccount } from "../oidc/revoke.js";
 import { SessionService } from "../auth/session.service.js";
 import { ExternalIdentityService } from "../identities/external-identity.service.js";
 import {
@@ -127,6 +128,7 @@ export class FlarumWebhookService {
         (payload.event === "user.suspended" || payload.event === "user.deleted")
       ) {
         await this.sessions.revokeAll(affectedUser.id, payload.event);
+        await revokeOidcArtifactsForAccount(this.database, affectedUser.id);
         await this.audit.record({
           action: "session.revoked_by_ban",
           targetType: "user",

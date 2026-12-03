@@ -26,7 +26,7 @@ final class ShowUserStatusController implements RequestHandlerInterface
             return $this->notFound();
         }
 
-        $user = $this->users->findById((int) $id);
+        $user = $this->users->query()->find((int) $id);
 
         if (! $user) {
             return $this->notFound();

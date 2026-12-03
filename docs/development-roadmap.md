@@ -63,7 +63,7 @@
 - [x] 签名密钥生成、持久化与 JWKS 发布会话。
 - [x] 协议级集成测试（PKCE 错误、未登记回调、禁用 Client、Refresh 重用等）。
 - [x] Client Secret AES-256-GCM 加密存储。
-- [x] 本地 Flarum 1.8 Docker 测试环境。
+- [x] 本地 Flarum 1.8 测试环境（宿主机 PHP + MariaDB，已验证 Bridge 与全链路）。
 - [ ] 授权同意页面与 OIDC 交互页面 UI（阶段七）。
 - [ ] 签名密钥主动轮换与多进程滚动更新（阶段十）。
 

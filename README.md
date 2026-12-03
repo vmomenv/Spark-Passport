@@ -259,12 +259,14 @@ pnpm oidc:seed-client
 
 ### 本地 Flarum 联调
 
-```bash
-docker compose -f deploy/local-flarum/docker-compose.yml up -d --build
-```
-
-启动后论坛位于 `http://localhost:8080`，Bridge 已启用。详见
+本地已实测 Flarum 1.8.19 + PHP 8.4 + MariaDB。安装步骤、Bridge 冒烟测试与
+完整 OIDC 链路脚本见
 [`deploy/local-flarum/README.md`](deploy/local-flarum/README.md)。
+
+```bash
+pnpm test:flarum       # 真实 Flarum Bridge 认证测试
+pnpm test:fullstack    # 真实登录 + OIDC 全链路（需 DEMO_CLIENT_SECRET）
+```
 
 ## 安全约定
 
@@ -272,7 +274,7 @@ docker compose -f deploy/local-flarum/docker-compose.yml up -d --build
 - 不在代码、文档或日志中写入真实密钥、Token、Session Cookie。
 - 环境变量通过 `.env` 注入，`.env` 已被 `.gitignore` 忽略。
 - 生产环境启动时必须显式提供 `POSTGRES_PASSWORD` 与 `SESSION_SECRET`。
-- 当前阶段尚未实现登录，因此没有可被绕过的认证入口。
+- 登录、Session 与 OIDC Provider 均已实现，敏感值不写入普通日志。
 
 ## 文档
 
