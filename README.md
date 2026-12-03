@@ -187,6 +187,13 @@ curl http://localhost:8080/api/health
   最多重试 3 次。
 - 接收端 `POST /internal/webhooks/flarum` 校验签名并按事件 ID 幂等入库。
 
+安装包生成：
+
+```bash
+./scripts/package-bridge.sh
+# 输出：artifacts/spark-pass-bridge.tar.gz 与 .sha256
+```
+
 安装与配置见
 [`flarum-extension/spark-pass-bridge/README.md`](flarum-extension/spark-pass-bridge/README.md)，
 源码依据见 [`docs/flarum-bridge-research.md`](docs/flarum-bridge-research.md)。
