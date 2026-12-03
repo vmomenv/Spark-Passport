@@ -18,6 +18,20 @@ test("login page renders the Flarum login form", async ({ page }) => {
   await expect(page.getByRole("button", { name: "登录" })).toBeVisible();
 });
 
+test("authorization page renders an invalid request state without a uid", async ({ page }) => {
+  await page.goto("/authorize");
+
+  await expect(page.getByRole("heading", { name: "授权请求无效" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "返回账户中心" })).toBeVisible();
+});
+
+test("logout page asks for confirmation", async ({ page }) => {
+  await page.goto("/logout");
+
+  await expect(page.getByRole("heading", { name: "退出 Spark Pass？" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "确认退出" })).toBeVisible();
+});
+
 test("unknown routes render the 404 page", async ({ page }) => {
   await page.goto("/missing-page");
 

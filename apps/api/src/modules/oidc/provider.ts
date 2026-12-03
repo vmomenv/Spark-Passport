@@ -1,6 +1,7 @@
 import type { DatabaseClient } from "@spark-pass/database";
 import { Provider, type Configuration } from "oidc-provider";
 
+import { OIDC_INTERACTION_COOKIE, OIDC_RESUME_COOKIE, OIDC_SESSION_COOKIE } from "./constants.js";
 import { loadOidcClients } from "./clients.js";
 import { loadOrCreateSigningKeys } from "./keys.js";
 import { createPostgresOidcAdapter } from "./adapter.js";
@@ -11,6 +12,7 @@ export interface CreateOidcProviderOptions {
   sessionSecret: string;
   clientSecretEncryptionKey: string;
   secureCookies: boolean;
+  webUrl?: string;
 }
 
 const ACCESS_TOKEN_TTL = 15 * 60;
@@ -39,8 +41,13 @@ export async function createOidcProvider(options: CreateOidcProviderOptions): Pr
     clientAuthMethods: ["client_secret_basic", "client_secret_post", "none"],
     cookies: {
       keys: [options.sessionSecret],
-      long: { httpOnly: true, sameSite: "lax", secure: options.secureCookies },
-      short: { httpOnly: true, sameSite: "lax", secure: options.secureCookies },
+      names: {
+        session: OIDC_SESSION_COOKIE,
+        interaction: OIDC_INTERACTION_COOKIE,
+        resume: OIDC_RESUME_COOKIE,
+      },
+      long: { httpOnly: true, sameSite: "lax", secure: options.secureCookies, path: "/" },
+      short: { httpOnly: true, sameSite: "lax", secure: options.secureCookies, path: "/" },
     },
     features: {
       devInteractions: { enabled: false },
@@ -72,7 +79,10 @@ export async function createOidcProvider(options: CreateOidcProviderOptions): Pr
       end_session: "/session/end",
     },
     interactions: {
-      url: (_ctx, interaction) => `/interaction/${interaction.uid}`,
+      url: (_ctx, interaction) =>
+        options.webUrl
+          ? `${options.webUrl.replace(/\/$/, "")}/authorize?uid=${encodeURIComponent(interaction.uid)}`
+          : `/interaction/${interaction.uid}`,
     },
     async findAccount(_ctx, id) {
       const user = await options.database.user.findUnique({ where: { id } });

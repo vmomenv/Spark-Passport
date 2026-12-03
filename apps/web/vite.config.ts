@@ -13,10 +13,15 @@ export default defineConfig({
     port: 5173,
     proxy: {
       "/api": "http://localhost:3000",
+      "/interaction": "http://localhost:3000",
     },
   },
   preview: {
     port: 4173,
     strictPort: true,
+    proxy: {
+      "/api": "http://localhost:3000",
+      "/interaction": "http://localhost:3000",
+    },
   },
 });

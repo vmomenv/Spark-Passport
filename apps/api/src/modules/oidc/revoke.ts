@@ -16,3 +16,15 @@ export async function revokeOidcArtifactsForAccount(
     WHERE "payload"->>'accountId' = ${accountId}
   `;
 }
+
+export async function revokeOidcArtifactsForAccountAndClient(
+  database: DatabaseClient,
+  accountId: string,
+  clientId: string,
+): Promise<number> {
+  return database.$executeRaw`
+    DELETE FROM "oidc_payloads"
+    WHERE "payload"->>'accountId' = ${accountId}
+      AND "payload"->>'clientId' = ${clientId}
+  `;
+}

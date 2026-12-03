@@ -19,6 +19,7 @@ const oidcManager = new OidcProviderManager({
   sessionSecret: config.SESSION_SECRET,
   clientSecretEncryptionKey: config.CLIENT_SECRET_ENCRYPTION_KEY,
   secureCookies: config.NODE_ENV === "production",
+  webUrl: config.APP_URL,
 });
 await oidcManager.initialize();
 const app = createApp({

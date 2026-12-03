@@ -43,6 +43,7 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-spark_pass}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@db:5432/${POSTGRES_DB:-spark_pass}?schema=public
       REDIS_URL: redis://redis:6379
       OIDC_ISSUER: ${OIDC_ISSUER:-https://passport.spark-app.store}
+      APP_URL: ${APP_URL:-https://passport.spark-app.store}
       SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET is required}
       FLARUM_WEBHOOK_SECRET: ${FLARUM_WEBHOOK_SECRET:?FLARUM_WEBHOOK_SECRET is required}
       FLARUM_BRIDGE_URL: ${FLARUM_BRIDGE_URL:-https://bbs.spark-app.store}
