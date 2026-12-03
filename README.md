@@ -268,6 +268,37 @@ pnpm test:flarum       # 真实 Flarum Bridge 认证测试
 pnpm test:fullstack    # 真实登录 + OIDC 全链路（需 DEMO_CLIENT_SECRET）
 ```
 
+## OAuth Client 管理 API
+
+管理员权限独立于 Flarum 用户组。首次授权管理员：
+
+```bash
+pnpm admin:grant <用户名或邮箱>
+```
+
+> 用户必须先登录过一次 Spark Pass，本地才会存在对应记录。
+
+管理接口（全部需要管理员 Session + CSRF）：
+
+| 方法   | 路径                            | 说明                                  |
+| ------ | ------------------------------- | ------------------------------------- |
+| GET    | `/api/admin/clients`            | 列表，`?includeArchived=true` 含归档  |
+| GET    | `/api/admin/clients/:id`        | 详情                                  |
+| POST   | `/api/admin/clients`            | 创建，Secret 仅本次返回               |
+| PATCH  | `/api/admin/clients/:id`        | 名称、描述、Scope、回调地址、启用状态 |
+| POST   | `/api/admin/clients/:id/secret` | 轮换 Secret，仅本次返回               |
+| DELETE | `/api/admin/clients/:id`        | 归档并停用                            |
+
+安全约束：
+
+- 不返回 Secret 哈希或密文；Secret 只在创建/轮换响应中出现一次。
+- 数据库保存 SHA-256 哈希 + AES-256-GCM 密文，不保存明文。
+- 回调地址必须为绝对 HTTPS；仅 localhost/127.0.0.1 允许 HTTP；拒绝通配符。
+- Scope 只能是 `openid`、`profile`、`email`、`offline_access`，且必须包含 `openid`。
+- 公共客户端不签发 Secret，轮换返回 `400 public_client_no_secret`。
+- 所有变更写入 `audit_logs`：创建、更新、轮换、归档、拒绝访问。
+- 变更后自动重建 oidc-provider，Client 无需重启 API 即可生效。
+
 ## 安全约定
 
 - 不保存 Flarum 明文密码或密码哈希。

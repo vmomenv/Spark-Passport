@@ -139,6 +139,8 @@ Webhook 使用 HMAC-SHA256、时间戳、请求 ID 与幂等表 `webhook_events`
   RP-Initiated Logout 与 Provider Session。
 - PostgreSQL Adapter、RS256 签名密钥持久化、AES-256-GCM 加密 Client Secret。
 - 本地 Flarum 1.8 测试环境（`deploy/local-flarum`，宿主机 PHP + MariaDB）。
+- OAuth Client 管理 API：管理员权限、CRUD、归档、Scope/回调白名单、Secret 轮换、
+  审计日志，并在变更后重建 oidc-provider。
 
 未实现：
 

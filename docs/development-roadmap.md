@@ -67,11 +67,16 @@
 - [ ] 授权同意页面与 OIDC 交互页面 UI（阶段七）。
 - [ ] 签名密钥主动轮换与多进程滚动更新（阶段十）。
 
-## 阶段六：OAuth Client 管理
+## 阶段六：OAuth Client 管理（已完成）
 
-- [ ] Client CRUD、Secret 哈希与一次性展示。
-- [ ] Secret 轮换、多回调地址、Scope 限制。
-- [ ] 公共/机密客户端差异与测试。
+- [x] Client CRUD、归档与启用/禁用。
+- [x] Secret 一次性展示、SHA-256 哈希 + AES-256-GCM 加密存储。
+- [x] Secret 轮换、多回调地址、Scope 白名单校验。
+- [x] 公共/机密客户端差异与测试。
+- [x] 独立管理员权限与 `admin:grant` 命令。
+- [x] 管理操作审计日志与拒绝访问审计。
+- [x] Client 变更后 oidc-provider 热重载。
+- [ ] 管理后台前端页面（阶段九）。
 
 ## 阶段七：前端页面
 

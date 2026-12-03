@@ -10,10 +10,12 @@ import { errorHandler, notFoundHandler } from "./middleware/error-handler.js";
 import { AuditService } from "./modules/auth/audit.service.js";
 import { AuthService } from "./modules/auth/auth.service.js";
 import { createAuthRouter } from "./modules/auth/auth.router.js";
+import { createClientAdminRouter } from "./modules/admin/client-admin.router.js";
 import { FlarumBridgeClient } from "./modules/auth/flarum-bridge-client.js";
 import { LoginRateLimiter, type LoginRateLimitOptions } from "./modules/auth/login-rate-limiter.js";
 import { SessionService } from "./modules/auth/session.service.js";
 import { createInteractionRouter } from "./modules/oidc/interaction.router.js";
+import type { OidcProviderManager } from "./modules/oidc/manager.js";
 import { createWebhookRouter } from "./modules/webhooks/webhook.router.js";
 import { healthRouter } from "./routes/health.js";
 
@@ -27,6 +29,8 @@ export interface AppOptions {
   trustProxy?: boolean;
   loginRateLimit?: Partial<LoginRateLimitOptions>;
   oidcProvider?: Provider;
+  oidcManager?: OidcProviderManager;
+  clientSecretEncryptionKey?: string;
 }
 
 const OIDC_EXACT_PATHS = new Set([
@@ -57,11 +61,16 @@ export function createApp(options: AppOptions = {}): Express {
   app.use(helmet());
   app.use(cookieParser());
 
-  if (options.oidcProvider) {
-    const callback = options.oidcProvider.callback();
+  const getOidcProvider = options.oidcManager
+    ? () => options.oidcManager!.provider
+    : options.oidcProvider
+      ? () => options.oidcProvider!
+      : undefined;
+
+  if (getOidcProvider) {
     app.use((request, response, next) => {
       if (isOidcRequest(request.path)) {
-        callback(request, response);
+        getOidcProvider().callback()(request, response);
         return;
       }
       next();
@@ -100,12 +109,26 @@ export function createApp(options: AppOptions = {}): Express {
     );
   }
 
-  if (options.oidcProvider && sessions) {
+  if (getOidcProvider && sessions) {
     app.use(
       "/interaction",
       createInteractionRouter({
-        provider: options.oidcProvider,
+        getProvider: getOidcProvider,
         sessions,
+        secureCookies: options.secureCookies ?? false,
+      }),
+    );
+  }
+
+  if (options.oidcManager && options.database && options.clientSecretEncryptionKey && sessions) {
+    app.use(
+      "/api/admin",
+      createClientAdminRouter({
+        database: options.database,
+        encryptionKey: options.clientSecretEncryptionKey,
+        manager: options.oidcManager,
+        sessions,
+        audit: new AuditService(options.database),
         secureCookies: options.secureCookies ?? false,
       }),
     );
