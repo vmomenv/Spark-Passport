@@ -108,6 +108,21 @@ pnpm dev
 如果尚未下载 Playwright 浏览器，可临时使用系统 Chrome：
 `PLAYWRIGHT_EXECUTABLE_PATH=/usr/bin/google-chrome pnpm test:e2e`。
 
+### 集成测试（真实 PostgreSQL）
+
+用户与外部身份映射的集成测试需要真实 PostgreSQL，未设置 `TEST_DATABASE_URL` 时自动跳过：
+
+```bash
+docker compose -f docker-compose.test.yml up -d
+export TEST_DATABASE_URL='postgresql://spark_pass:spark_pass_test@localhost:55432/spark_pass_test?schema=public'
+DATABASE_URL="$TEST_DATABASE_URL" pnpm --filter @spark-pass/database exec prisma migrate deploy
+TEST_DATABASE_URL="$TEST_DATABASE_URL" pnpm test
+```
+
+测试会清空测试库中的 `users` 及其级联数据，**不要指向开发或生产数据库**。
+覆盖场景：首次登录创建、重复登录幂等、8 路并发首次登录、资料同步、已验证邮箱关联、
+未验证邮箱拒绝关联、重复邮箱冲突。
+
 ### 环境变量
 
 见 `.env.example`。关键项：
