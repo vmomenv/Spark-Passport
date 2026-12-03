@@ -12,6 +12,7 @@ import { createOidcProvider } from "./modules/oidc/provider.js";
 const config = loadConfig();
 const database = createDatabaseClient();
 const redis = createRedisClient(config.REDIS_URL);
+await redis.connect();
 const oidcProvider = await createOidcProvider({
   database,
   issuer: config.OIDC_ISSUER,

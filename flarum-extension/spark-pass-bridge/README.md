@@ -25,7 +25,7 @@ Flarum 1.x 扩展，为 Spark Pass 提供：
 
 ```bash
 cd /path/to/flarum
-php flarum extension:enable spark-pass/flarum-bridge
+php flarum extension:enable spark-pass-bridge
 php flarum cache:clear
 ```
 
@@ -45,7 +45,7 @@ php flarum cache:clear
 
 ```bash
 composer require spark-pass/flarum-bridge:@dev
-php flarum extension:enable spark-pass/flarum-bridge
+php flarum extension:enable spark-pass-bridge
 ```
 
 ## 配置

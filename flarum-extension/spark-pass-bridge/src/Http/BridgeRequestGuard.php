@@ -5,6 +5,7 @@ namespace SparkPass\Bridge\Http;
 use Flarum\Foundation\Config;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Message\UriInterface;
 use SparkPass\Bridge\Support\BridgeSignature;
 
 final class BridgeRequestGuard
@@ -51,7 +52,7 @@ final class BridgeRequestGuard
             $timestamp,
             $requestId,
             $request->getMethod(),
-            $request->getUri()->getPath(),
+            $this->requestPath($request),
             $this->rawBody($request)
         );
 
@@ -64,6 +65,15 @@ final class BridgeRequestGuard
         if (! $this->cache->add($replayKey, time(), self::REPLAY_TTL_SECONDS)) {
             throw new BridgeAuthException('replayed request');
         }
+    }
+
+    private function requestPath(ServerRequestInterface $request): string
+    {
+        $originalUri = $request->getAttribute('originalUri');
+
+        return $originalUri instanceof UriInterface
+            ? $originalUri->getPath()
+            : $request->getUri()->getPath();
     }
 
     private function rawBody(ServerRequestInterface $request): string

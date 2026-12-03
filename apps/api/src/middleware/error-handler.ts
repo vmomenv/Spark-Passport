@@ -18,6 +18,9 @@ export const errorHandler: ErrorRequestHandler = (error, _request, response, _ne
       level: "error",
       message: "Unhandled request error",
       error: error instanceof Error ? error.name : "UnknownError",
+      ...(process.env.NODE_ENV === "production" || !(error instanceof Error)
+        ? {}
+        : { detail: error.message }),
     }),
   );
 

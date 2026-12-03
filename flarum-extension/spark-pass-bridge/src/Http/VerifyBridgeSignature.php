@@ -11,8 +11,6 @@ use Psr\Log\LoggerInterface;
 
 final class VerifyBridgeSignature implements MiddlewareInterface
 {
-    private const PROTECTED_PREFIX = '/api/spark-pass/';
-
     private BridgeRequestGuard $guard;
     private LoggerInterface $logger;
 
@@ -24,7 +22,11 @@ final class VerifyBridgeSignature implements MiddlewareInterface
 
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
-        if (! str_starts_with($request->getUri()->getPath(), self::PROTECTED_PREFIX)) {
+        // Route names are used because Flarum may strip the /api base path from
+        // the request URI before extension middleware runs.
+        $routeName = (string) $request->getAttribute('routeName');
+
+        if (! str_starts_with($routeName, 'spark-pass.')) {
             return $handler->handle($request);
         }
 

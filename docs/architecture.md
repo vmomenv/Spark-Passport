@@ -138,7 +138,7 @@ Webhook 使用 HMAC-SHA256、时间戳、请求 ID 与幂等表 `webhook_events`
   UserInfo、Refresh Token Rotation/Reuse Detection、Revocation、Introspection、
   RP-Initiated Logout 与 Provider Session。
 - PostgreSQL Adapter、RS256 签名密钥持久化、AES-256-GCM 加密 Client Secret。
-- 本地 Flarum 1.8 Docker 环境（`deploy/local-flarum`）。
+- 本地 Flarum 1.8 测试环境（`deploy/local-flarum`，宿主机 PHP + MariaDB）。
 
 未实现：
 
