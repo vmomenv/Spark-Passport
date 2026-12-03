@@ -1,6 +1,7 @@
 packages:
   - apps/*
   - packages/*
+  - demo/*
 
 onlyBuiltDependencies:
   - "@prisma/client"

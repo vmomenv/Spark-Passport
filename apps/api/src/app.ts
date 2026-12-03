@@ -60,6 +60,25 @@ export function createApp(options: AppOptions = {}): Express {
   app.disable("x-powered-by");
   app.set("trust proxy", options.trustProxy ?? false);
   app.use(helmet());
+
+  if (process.env.NODE_ENV !== "test") {
+    app.use((request, response, next) => {
+      const startedAt = Date.now();
+      response.on("finish", () => {
+        console.log(
+          JSON.stringify({
+            level: "info",
+            message: "http_request",
+            method: request.method,
+            path: request.path,
+            status: response.statusCode,
+            durationMs: Date.now() - startedAt,
+          }),
+        );
+      });
+      next();
+    });
+  }
   app.use(cookieParser());
 
   const getOidcProvider = options.oidcManager
@@ -89,6 +108,24 @@ export function createApp(options: AppOptions = {}): Express {
   app.use(express.urlencoded({ extended: false, limit: "100kb" }));
 
   app.use("/api", healthRouter);
+
+  if (options.database && options.redis) {
+    app.get("/api/health/ready", async (_request, response) => {
+      try {
+        await options.database!.$queryRaw`SELECT 1`;
+        const redisOk = (await options.redis!.ping()) === "PONG";
+
+        if (!redisOk) {
+          response.status(503).json({ status: "not_ready", database: true, redis: false });
+          return;
+        }
+
+        response.json({ status: "ready", database: true, redis: true });
+      } catch {
+        response.status(503).json({ status: "not_ready" });
+      }
+    });
+  }
 
   let sessions: SessionService | undefined;
 

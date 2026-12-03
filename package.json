@@ -27,7 +27,12 @@
     "oidc:seed-client": "pnpm --filter @spark-pass/api exec tsx scripts/seed-demo-client.ts",
     "test:flarum": "node deploy/local-flarum/bridge-smoke.mjs",
     "test:fullstack": "node deploy/local-flarum/full-stack-smoke.mjs",
-    "admin:grant": "pnpm --filter @spark-pass/api exec tsx scripts/grant-admin.ts"
+    "admin:grant": "pnpm --filter @spark-pass/api exec tsx scripts/grant-admin.ts",
+    "demo:seed": "pnpm --filter @spark-pass/api exec tsx scripts/seed-demo-clients.ts",
+    "demo:web": "pnpm --filter @spark-pass/demo-web-app dev",
+    "demo:spa": "pnpm --filter @spark-pass/demo-spa dev",
+    "test:sso": "playwright test -c playwright.demo.config.ts",
+    "prod:check": "pnpm --filter @spark-pass/api exec tsx scripts/production-check.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
@@ -39,5 +44,11 @@
     "prettier": "3.10.2",
     "typescript": "5.9.3",
     "typescript-eslint": "8.74.0"
+  },
+  "pnpm": {
+    "overrides": {
+      "deepmerge-ts": "8.0.2",
+      "effect": "3.22.6"
+    }
   }
 }
