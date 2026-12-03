@@ -1,0 +1,88 @@
+# 开发路线
+
+按 `AGENTS.md` 第 18 章分阶段推进。每个阶段完成标准：
+
+1. 检查当前代码与依赖版本。
+2. 制定任务清单。
+3. 编写可运行代码。
+4. 类型检查、测试、构建。
+5. 修复问题并更新文档。
+
+## 阶段一：工程初始化（已完成）
+
+- [x] 检查工作区与 Node/pnpm/Docker 环境。
+- [x] 核对 oidc-provider、Prisma、Express、Vite、TypeScript 版本与兼容性。
+- [x] 创建 pnpm Monorepo。
+- [x] 创建 Express API 工程（健康检查、安全头、错误处理）。
+- [x] 创建 React + Vite + Tailwind 4 前端工程。
+- [x] 初始化 Prisma 与 PostgreSQL Schema。
+- [x] 创建初始 Migration。
+- [x] 配置 Redis 客户端与 Compose 服务。
+- [x] 创建 Docker Compose、Dockerfile、Nginx 配置。
+- [x] 创建 `.env.example`。
+- [x] 创建 README、架构文档、路线文档。
+- [x] 配置 ESLint、Prettier、TypeScript strict。
+- [x] 配置 Vitest 与 Playwright。
+- [x] 运行安装、类型检查、构建、单元测试、E2E 冒烟测试。
+
+## 阶段二：数据库与身份映射（下一步）
+
+- [ ] 设计并发安全的用户 upsert 服务。
+- [ ] 实现 `external_identities` 映射仓储与冲突重试。
+- [ ] 增加 Prisma 集成测试（真实 PostgreSQL，不使用 Mock 认证）。
+- [ ] 增加数据库健康检查与迁移验证脚本。
+- [ ] 编写身份同步服务与测试。
+
+## 阶段三：Flarum Bridge
+
+- [ ] 检查 Flarum 1.x 安装版本与扩展 API 源码。
+- [ ] 创建 `spark-pass-bridge` 扩展骨架。
+- [ ] 实现账户认证、用户查询、状态查询接口。
+- [ ] 实现 HMAC Webhook、防重放与幂等。
+- [ ] 编写扩展测试与真实联调脚本。
+
+## 阶段四：用户登录与 Session
+
+- [ ] 登录接口与统一失败响应。
+- [ ] 服务端 Session、Cookie 策略、会话撤销。
+- [ ] 登录限流（IP / 账户）与审计。
+- [ ] 登录页与错误提示。
+
+## 阶段五：OIDC Provider
+
+- [ ] 配置 oidc-provider 与 PostgreSQL Adapter。
+- [ ] Authorization Code + PKCE、Refresh Token 轮换与重用检测。
+- [ ] JWKS、Discovery、UserInfo、Revoke、Introspect。
+- [ ] 签名密钥生成与轮换。
+- [ ] 协议级集成测试（错误 state/nonce/PKCE、过期/重复授权码等）。
+
+## 阶段六：OAuth Client 管理
+
+- [ ] Client CRUD、Secret 哈希与一次性展示。
+- [ ] Secret 轮换、多回调地址、Scope 限制。
+- [ ] 公共/机密客户端差异与测试。
+
+## 阶段七：前端页面
+
+- [ ] 登录、授权、同意、退出页面。
+- [ ] 统一 Design System 与中英文国际化。
+- [ ] 响应式布局与可访问性检查。
+
+## 阶段八：个人中心
+
+- [ ] `/api/me`、资料展示、应用授权、登录设备。
+- [ ] 撤销单个/全部会话。
+- [ ] Flarum 作为资料权威源的同步策略。
+
+## 阶段九：管理后台
+
+- [ ] 用户、Client、授权、审计、Webhook、签名密钥管理。
+- [ ] 独立于 Flarum 用户组的管理员权限。
+- [ ] 管理操作审计覆盖。
+
+## 阶段十：Docker 部署与生产测试
+
+- [ ] TLS、生产 Nginx、密钥独立存储。
+- [ ] 数据库备份/恢复脚本与演练。
+- [ ] 生产配置检查与健康检查。
+- [ ] 两个接入 Demo 的完整 SSO E2E。

@@ -1,0 +1,36 @@
+{
+  "name": "spark-pass",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Spark Pass — Spark community identity provider",
+  "type": "module",
+  "packageManager": "pnpm@10.14.0",
+  "engines": {
+    "node": ">=22.12.0 <25",
+    "pnpm": ">=10.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @spark-pass/api --filter @spark-pass/web dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm --filter @spark-pass/shared build && pnpm -r typecheck",
+    "test": "pnpm -r --if-present test",
+    "test:e2e": "playwright test",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:generate": "pnpm --filter @spark-pass/database generate",
+    "db:migrate": "pnpm --filter @spark-pass/database migrate:dev",
+    "db:deploy": "pnpm --filter @spark-pass/database migrate:deploy"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.2",
+    "eslint": "10.16.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "eslint-plugin-react-refresh": "0.5.8",
+    "globals": "17.15.0",
+    "prettier": "3.10.2",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.74.0"
+  }
+}
