@@ -3,6 +3,7 @@ import express, { type Express } from "express";
 import helmet from "helmet";
 
 import type { DatabaseClient } from "@spark-pass/database";
+import type Provider from "oidc-provider";
 
 import type { RedisClient } from "./lib/redis.js";
 import { errorHandler, notFoundHandler } from "./middleware/error-handler.js";
@@ -12,6 +13,7 @@ import { createAuthRouter } from "./modules/auth/auth.router.js";
 import { FlarumBridgeClient } from "./modules/auth/flarum-bridge-client.js";
 import { LoginRateLimiter, type LoginRateLimitOptions } from "./modules/auth/login-rate-limiter.js";
 import { SessionService } from "./modules/auth/session.service.js";
+import { createInteractionRouter } from "./modules/oidc/interaction.router.js";
 import { createWebhookRouter } from "./modules/webhooks/webhook.router.js";
 import { healthRouter } from "./routes/health.js";
 
@@ -24,6 +26,23 @@ export interface AppOptions {
   secureCookies?: boolean;
   trustProxy?: boolean;
   loginRateLimit?: Partial<LoginRateLimitOptions>;
+  oidcProvider?: Provider;
+}
+
+const OIDC_EXACT_PATHS = new Set([
+  "/auth",
+  "/token",
+  "/userinfo",
+  "/revoke",
+  "/introspect",
+  "/jwks",
+  "/session/end",
+]);
+
+function isOidcRequest(path: string): boolean {
+  return (
+    OIDC_EXACT_PATHS.has(path) || path.startsWith("/auth/") || path.startsWith("/.well-known/")
+  );
 }
 
 /**
@@ -37,6 +56,18 @@ export function createApp(options: AppOptions = {}): Express {
   app.set("trust proxy", options.trustProxy ?? false);
   app.use(helmet());
   app.use(cookieParser());
+
+  if (options.oidcProvider) {
+    const callback = options.oidcProvider.callback();
+    app.use((request, response, next) => {
+      if (isOidcRequest(request.path)) {
+        callback(request, response);
+        return;
+      }
+      next();
+    });
+  }
+
   app.use(
     express.json({
       limit: "100kb",
@@ -49,8 +80,10 @@ export function createApp(options: AppOptions = {}): Express {
 
   app.use("/api", healthRouter);
 
+  let sessions: SessionService | undefined;
+
   if (options.database && options.redis && options.bridgeUrl && options.bridgeSecret) {
-    const sessions = new SessionService(options.database);
+    sessions = new SessionService(options.database);
     const audit = new AuditService(options.database);
     const limiter = new LoginRateLimiter(options.redis, options.loginRateLimit);
     const bridge = new FlarumBridgeClient(options.bridgeUrl, options.bridgeSecret);
@@ -62,6 +95,17 @@ export function createApp(options: AppOptions = {}): Express {
         sessions,
         auth,
         audit,
+        secureCookies: options.secureCookies ?? false,
+      }),
+    );
+  }
+
+  if (options.oidcProvider && sessions) {
+    app.use(
+      "/interaction",
+      createInteractionRouter({
+        provider: options.oidcProvider,
+        sessions,
         secureCookies: options.secureCookies ?? false,
       }),
     );

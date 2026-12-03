@@ -12,6 +12,7 @@ const validEnv = {
   FLARUM_WEBHOOK_SECRET: "fedcba9876543210fedcba9876543210",
   FLARUM_BRIDGE_URL: "http://localhost:8080",
   FLARUM_BRIDGE_SECRET: "0123456789abcdef0123456789abcdef",
+  CLIENT_SECRET_ENCRYPTION_KEY: "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff",
 };
 
 describe("loadConfig", () => {
