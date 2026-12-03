@@ -8,6 +8,7 @@ declare global {
         user: User;
       };
       rawBody?: Buffer;
+      adminAccessLogged?: boolean;
     }
   }
 }

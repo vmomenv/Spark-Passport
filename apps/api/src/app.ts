@@ -10,6 +10,7 @@ import { errorHandler, notFoundHandler } from "./middleware/error-handler.js";
 import { AuditService } from "./modules/auth/audit.service.js";
 import { AuthService } from "./modules/auth/auth.service.js";
 import { createAuthRouter } from "./modules/auth/auth.router.js";
+import { createAdminRouter } from "./modules/admin/admin.router.js";
 import { createClientAdminRouter } from "./modules/admin/client-admin.router.js";
 import { FlarumBridgeClient } from "./modules/auth/flarum-bridge-client.js";
 import { LoginRateLimiter, type LoginRateLimitOptions } from "./modules/auth/login-rate-limiter.js";
@@ -131,6 +132,18 @@ export function createApp(options: AppOptions = {}): Express {
         manager: options.oidcManager,
         sessions,
         audit: new AuditService(options.database),
+        secureCookies: options.secureCookies ?? false,
+      }),
+    );
+
+    app.use(
+      "/api/admin",
+      createAdminRouter({
+        database: options.database,
+        redis: options.redis!,
+        sessions,
+        audit: new AuditService(options.database),
+        manager: options.oidcManager,
         secureCookies: options.secureCookies ?? false,
       }),
     );

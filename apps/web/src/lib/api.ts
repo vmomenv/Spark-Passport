@@ -7,6 +7,7 @@ export interface ApiUser {
   email: string;
   emailVerified: boolean;
   avatarUrl: string | null;
+  isAdmin: boolean;
   status: "active" | "suspended" | "deleted";
   createdAt: string;
 }
@@ -39,6 +40,121 @@ export interface AuthorizedApplication {
   scopes: string[];
   grantedAt: string;
   clientActive: boolean;
+}
+
+export interface AdminUserSummary {
+  id: string;
+  username: string;
+  displayName: string | null;
+  email: string;
+  emailVerified: boolean;
+  isAdmin: boolean;
+  status: "active" | "suspended" | "deleted";
+  createdAt: string;
+  updatedAt: string;
+  _count: { sessions: number; consents: number };
+  externalIdentities: Array<{ provider: string; externalId: string; syncedAt: string }>;
+}
+
+export interface AdminUserDetail extends Omit<AdminUserSummary, "_count" | "externalIdentities"> {
+  avatarUrl: string | null;
+  externalIdentities: Array<{
+    id: string;
+    provider: string;
+    externalId: string;
+    externalUsername: string | null;
+    syncedAt: string;
+  }>;
+  sessions: Array<{
+    id: string;
+    userAgent: string | null;
+    createdAt: string;
+    lastSeenAt: string;
+    idleExpiresAt: string;
+    absoluteExpiresAt: string;
+    revokedAt: string | null;
+    revokeReason: string | null;
+  }>;
+  consents: Array<{
+    id: string;
+    scopes: string[];
+    grantedAt: string;
+    revokedAt: string | null;
+    client: { id: string; clientId: string; name: string; isActive: boolean };
+  }>;
+}
+
+export interface AdminConsent {
+  id: string;
+  scopes: string[];
+  grantedAt: string;
+  revokedAt: string | null;
+  user: { id: string; username: string; email: string };
+  client: { id: string; clientId: string; name: string; isActive: boolean };
+}
+
+export interface AdminAuditLog {
+  id: string;
+  action: string;
+  targetType: string | null;
+  targetId: string | null;
+  metadata: Record<string, unknown> | null;
+  createdAt: string;
+  actor: { id: string; username: string } | null;
+}
+
+export interface AdminWebhookEvent {
+  id: string;
+  eventType: string;
+  externalEventId: string;
+  status: string;
+  attempts: number;
+  error: string | null;
+  receivedAt: string;
+  processedAt: string | null;
+}
+
+export interface AdminSigningKey {
+  id: string;
+  kid: string;
+  algorithm: string;
+  isActive: boolean;
+  createdAt: string;
+  expiresAt: string | null;
+  retiredAt: string | null;
+}
+
+export interface AdminSystemStatus {
+  status: string;
+  database: boolean;
+  redis: boolean;
+  issuer: string;
+  version: string;
+  node: string;
+  uptimeSeconds: number;
+  counts: {
+    users: number;
+    activeSessions: number;
+    clients: number;
+    activeConsents: number;
+    failedWebhooks: number;
+    activeSigningKeys: number;
+  };
+  lastWebhook: { receivedAt: string; status: string; eventType: string } | null;
+}
+
+export interface AdminClient {
+  id: string;
+  clientId: string;
+  name: string;
+  description: string | null;
+  clientType: "confidential" | "public";
+  allowedScopes: string[];
+  redirectUris: string[];
+  isActive: boolean;
+  archivedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export class ApiError extends Error {
@@ -171,6 +287,126 @@ export const api = {
 
   revokeAllSessions(): Promise<{ status: string; count: number }> {
     return request("/api/me/sessions/revoke-all", { method: "POST" });
+  },
+
+  admin: {
+    users(query = ""): Promise<{
+      users: AdminUserSummary[];
+      total: number;
+      page: number;
+      pageSize: number;
+    }> {
+      return request(`/api/admin/users?${query}`);
+    },
+    user(id: string): Promise<{ user: AdminUserDetail }> {
+      return request(`/api/admin/users/${encodeURIComponent(id)}`);
+    },
+    updateUser(
+      id: string,
+      input: { isAdmin: boolean },
+    ): Promise<{ user: { id: string; username: string; isAdmin: boolean } }> {
+      return request(`/api/admin/users/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        body: JSON.stringify(input),
+      });
+    },
+    revokeUserSessions(id: string): Promise<{ status: string; count: number }> {
+      return request(`/api/admin/users/${encodeURIComponent(id)}/revoke-sessions`, {
+        method: "POST",
+      });
+    },
+    consents(query = ""): Promise<{
+      consents: AdminConsent[];
+      total: number;
+      page: number;
+      pageSize: number;
+    }> {
+      return request(`/api/admin/consents?${query}`);
+    },
+    revokeConsent(id: string): Promise<{ status: string }> {
+      return request(`/api/admin/consents/${encodeURIComponent(id)}`, { method: "DELETE" });
+    },
+    auditLogs(query = ""): Promise<{
+      logs: AdminAuditLog[];
+      total: number;
+      page: number;
+      pageSize: number;
+    }> {
+      return request(`/api/admin/audit-logs?${query}`);
+    },
+    loginLogs(query = ""): Promise<{
+      logs: AdminAuditLog[];
+      total: number;
+      page: number;
+      pageSize: number;
+    }> {
+      return request(`/api/admin/login-logs?${query}`);
+    },
+    webhookEvents(query = ""): Promise<{
+      events: AdminWebhookEvent[];
+      total: number;
+      page: number;
+      pageSize: number;
+    }> {
+      return request(`/api/admin/webhook-events?${query}`);
+    },
+    webhookEvent(id: string): Promise<{ event: AdminWebhookEvent & { payload: unknown } }> {
+      return request(`/api/admin/webhook-events/${encodeURIComponent(id)}`);
+    },
+    signingKeys(): Promise<{ keys: AdminSigningKey[] }> {
+      return request("/api/admin/signing-keys");
+    },
+    rotateSigningKey(): Promise<{ key: AdminSigningKey }> {
+      return request("/api/admin/signing-keys/rotate", { method: "POST" });
+    },
+    retireSigningKey(id: string): Promise<{ status: string }> {
+      return request(`/api/admin/signing-keys/${encodeURIComponent(id)}/retire`, {
+        method: "POST",
+      });
+    },
+    systemStatus(): Promise<AdminSystemStatus> {
+      return request("/api/admin/system/status");
+    },
+    clients(query = ""): Promise<{ clients: AdminClient[] }> {
+      return request(`/api/admin/clients${query ? `?${query}` : ""}`);
+    },
+    createClient(input: {
+      name: string;
+      description?: string | undefined;
+      clientType: "confidential" | "public";
+      allowedScopes: string[];
+      redirectUris: string[];
+    }): Promise<{ client: AdminClient; client_secret: string | null }> {
+      return request("/api/admin/clients", {
+        method: "POST",
+        body: JSON.stringify(input),
+      });
+    },
+    updateClient(
+      id: string,
+      input: Partial<{
+        name: string;
+        description: string | null;
+        isActive: boolean;
+        allowedScopes: string[];
+        redirectUris: string[];
+      }>,
+    ): Promise<{ client: AdminClient }> {
+      return request(`/api/admin/clients/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        body: JSON.stringify(input),
+      });
+    },
+    rotateClientSecret(id: string): Promise<{ client_secret: string }> {
+      return request(`/api/admin/clients/${encodeURIComponent(id)}/secret`, {
+        method: "POST",
+      });
+    },
+    archiveClient(id: string): Promise<{ status: string }> {
+      return request(`/api/admin/clients/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+    },
   },
 };
 

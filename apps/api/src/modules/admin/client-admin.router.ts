@@ -2,11 +2,11 @@ import type { DatabaseClient } from "@spark-pass/database";
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 
-import { createLoadSession, createRequireCsrf, requireAuth } from "../auth/auth.middleware.js";
+import { createRequireCsrf } from "../auth/auth.middleware.js";
+import { createAdminGuard } from "./admin-guard.js";
 import type { AuditService } from "../auth/audit.service.js";
 import type { SessionService } from "../auth/session.service.js";
 import type { OidcProviderManager } from "../oidc/manager.js";
-import { createRequireAdmin } from "./admin-auth.js";
 import {
   ADMIN_ALLOWED_SCOPES,
   ClientAdminService,
@@ -113,8 +113,7 @@ export function createClientAdminRouter(dependencies: ClientAdminRouterDependenc
   const router: Router = Router();
   const requireCsrf = createRequireCsrf(sessions);
 
-  router.use(createLoadSession(sessions, secureCookies));
-  router.use(requireAuth, createRequireAdmin(audit));
+  router.use(...createAdminGuard({ sessions, audit, secureCookies }));
 
   router.get("/clients", async (request, response) => {
     const includeArchived = request.query.includeArchived === "true";

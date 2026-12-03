@@ -285,6 +285,33 @@ pnpm test:fullstack    # 真实登录 + OIDC 全链路（需 DEMO_CLIENT_SECRET�
 
 页面使用 React、Tailwind CSS、shadcn/ui 风格组件，中文优先并适配移动端。
 
+## 管理后台
+
+访问 `/admin`，需要 Spark Pass 管理员权限（`pnpm admin:grant`）。所有 `/api/admin/*`
+请求都会经过 Session、管理员权限与 CSRF 检查，并写入 `admin.api_access` 审计。
+
+页面：
+
+- `/admin`：运行概览与关键计数
+- `/admin/users`、`/admin/users/:id`：用户搜索、详情、管理员授予、撤销会话
+- `/admin/apps`：OAuth Client 创建、启停、Secret 轮换、归档
+- `/admin/consents`：用户授权查看与撤销
+- `/admin/login-logs`、`/admin/audit-logs`：登录与安全审计日志
+- `/admin/webhooks`：Flarum Webhook 接收/失败日志
+- `/admin/keys`：RS256 签名密钥轮换与退役
+- `/admin/status`：数据库、Redis、Issuer、计数与最近 Webhook
+
+管理 API：
+
+- `GET /api/admin/users`、`GET/PATCH /api/admin/users/:id`
+- `POST /api/admin/users/:id/revoke-sessions`
+- `GET /api/admin/consents`、`DELETE /api/admin/consents/:id`
+- `GET /api/admin/audit-logs`、`GET /api/admin/login-logs`
+- `GET /api/admin/webhook-events`、`GET /api/admin/webhook-events/:id`
+- `GET /api/admin/signing-keys`、`POST /api/admin/signing-keys/rotate`、
+  `POST /api/admin/signing-keys/:id/retire`
+- `GET /api/admin/system/status`
+
 ## OAuth Client 管理 API
 
 管理员权限独立于 Flarum 用户组。首次授权管理员：
