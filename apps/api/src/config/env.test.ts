@@ -10,6 +10,8 @@ const validEnv = {
   REDIS_URL: "redis://localhost:6379",
   SESSION_SECRET: "0123456789abcdef0123456789abcdef",
   FLARUM_WEBHOOK_SECRET: "fedcba9876543210fedcba9876543210",
+  FLARUM_BRIDGE_URL: "http://localhost:8080",
+  FLARUM_BRIDGE_SECRET: "0123456789abcdef0123456789abcdef",
 };
 
 describe("loadConfig", () => {

@@ -126,6 +126,7 @@ model LoginSession {
   id              String    @id @default(uuid()) @db.Uuid
   userId          String    @map("user_id") @db.Uuid
   sessionTokenHash String   @unique @map("session_token_hash")
+  csrfTokenHash   String    @map("csrf_token_hash")
   userAgent       String?   @map("user_agent")
   createdAt       DateTime  @default(now()) @map("created_at")
   lastSeenAt      DateTime  @default(now()) @map("last_seen_at")

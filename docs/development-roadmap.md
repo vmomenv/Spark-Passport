@@ -45,12 +45,15 @@
 - [x] 编写 PHP 纯逻辑测试与 Node 真实 PostgreSQL 集成测试。
 - [ ] 在真实 Flarum 1.8 实例中执行扩展集成测试（当前环境无 Composer/Flarum 运行时）。
 
-## 阶段四：用户登录与 Session
+## 阶段四：用户登录与 Session（已完成）
 
-- [ ] 登录接口与统一失败响应。
-- [ ] 服务端 Session、Cookie 策略、会话撤销。
-- [ ] 登录限流（IP / 账户）与审计。
-- [ ] 登录页与错误提示。
+- [x] 登录接口与统一失败响应。
+- [x] 服务端 Session、Cookie 策略、会话撤销。
+- [x] 登录限流（IP / 账户）与审计。
+- [x] 登录页与错误提示。
+- [x] 登录设备列表、单会话撤销、全部撤销。
+- [x] 退出登录与 CSRF 防护。
+- [x] 封禁/删除 Webhook 自动撤销全部 Session。
 
 ## 阶段五：OIDC Provider
 

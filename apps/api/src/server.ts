@@ -6,12 +6,19 @@ import { createDatabaseClient } from "@spark-pass/database";
 
 import { createApp } from "./app.js";
 import { loadConfig } from "./config/env.js";
+import { createRedisClient } from "./lib/redis.js";
 
 const config = loadConfig();
 const database = createDatabaseClient();
+const redis = createRedisClient(config.REDIS_URL);
 const app = createApp({
   webhookSecret: config.FLARUM_WEBHOOK_SECRET,
   database,
+  redis,
+  bridgeUrl: config.FLARUM_BRIDGE_URL,
+  bridgeSecret: config.FLARUM_BRIDGE_SECRET,
+  secureCookies: config.NODE_ENV === "production",
+  trustProxy: config.TRUST_PROXY,
 });
 const server = createServer(app);
 
@@ -30,6 +37,7 @@ async function shutdown(signal: NodeJS.Signals): Promise<void> {
   console.log(JSON.stringify({ level: "info", message: "shutting down", signal }));
 
   server.close(async (error) => {
+    await redis.quit();
     await database.$disconnect();
 
     if (error) {

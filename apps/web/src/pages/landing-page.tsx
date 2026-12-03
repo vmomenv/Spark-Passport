@@ -1,4 +1,6 @@
-import { Button } from "@/components/ui/button";
+import { Link } from "react-router-dom";
+
+import { buttonVariants } from "@/components/ui/button";
 
 const foundationItems = [
   {
@@ -38,9 +40,9 @@ export function LandingPage() {
               <p className="text-xs text-slate-500">星火通行证</p>
             </div>
           </div>
-          <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600">
-            工程初始化
-          </span>
+          <Link className={buttonVariants({ size: "sm", variant: "outline" })} to="/login">
+            登录
+          </Link>
         </div>
       </header>
 
@@ -73,17 +75,16 @@ export function LandingPage() {
           ))}
         </section>
 
-        <section className="mt-10 rounded-xl border border-dashed border-slate-300 bg-white/60 p-6">
-          <h2 className="text-sm font-semibold text-slate-900">当前状态</h2>
-          <p className="mt-2 text-sm leading-6 text-slate-600">
-            第一阶段只提供工程基础与数据库结构。登录、授权、个人中心和管理后台尚未实现，
-            因此页面暂不提供可用的登录入口。
-          </p>
-          <div className="mt-4">
-            <Button variant="outline" size="sm" disabled>
-              登录功能将在阶段四开放
-            </Button>
+        <section className="mt-10 flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-6 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-sm font-semibold text-slate-900">使用星火论坛账户登录</h2>
+            <p className="mt-1 text-sm leading-6 text-slate-600">
+              统一管理登录设备与授权应用。密码由星火论坛验证。
+            </p>
           </div>
+          <Link className={buttonVariants()} to="/login">
+            开始使用
+          </Link>
         </section>
       </main>
 

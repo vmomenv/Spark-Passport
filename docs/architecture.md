@@ -80,7 +80,21 @@ Flarum ID 永远不作为 OIDC `sub` 返回。
 Adapter 必须在阶段五实现 `find`、`upsert`、`consume`、`destroy`、
 `revokeByGrantId`，并处理过期清理。接口以安装版本的源码为准。
 
-## 6. Session 与安全
+## 6. 登录与会话实现
+
+- `POST /api/auth/login`：双提交 CSRF → Flarum Bridge 密码验证 → 用户映射 →
+  创建服务端 Session。失败统一返回 `invalid_credentials`。
+- `GET /api/auth/csrf`：为登录页面签发短期双提交 CSRF Cookie。
+- Session Token 为 32 字节随机值，数据库仅保存 SHA-256 哈希；CSRF Token 同样只保存哈希。
+- Cookie：`HttpOnly`、`Secure`（生产）、`SameSite=Lax`、`Path=/`。
+- 闲置有效期 7 天，绝对有效期 30 天；每次请求按需滑动续期。
+- 登录限流：Redis 固定窗口，IP 默认 20 次 / 15 分钟，账户默认 10 次 / 15 分钟。
+- 审计：登录成功、失败、封禁拦截、退出、单设备撤销、全部撤销。
+- 用户被封禁或删除时，Webhook 处理器撤销其所有 Session；Session 校验也会拒绝非
+  active 用户，形成双重保护。
+- 登录成功会撤销登录前的旧 Session，防止 Session Fixation。
+
+## 7. Session 与安全
 
 - Session 使用服务端存储，Cookie 设置 `HttpOnly`、`Secure`、`SameSite=Lax`。
 - 闲置 7 天、绝对 30 天过期；Session ID 不进入 URL。
@@ -89,7 +103,7 @@ Adapter 必须在阶段五实现 `find`、`upsert`、`consume`、`destroy`、
 - 登录、IP、账户三个维度限流；密码与 Token 不写日志。
 - 管理操作全部写入 `audit_logs`。
 
-## 7. Flarum Bridge
+## 8. Flarum Bridge
 
 `flarum-extension/spark-pass-bridge` 是 Flarum 1.x 扩展，提供：
 
@@ -102,7 +116,7 @@ Adapter 必须在阶段五实现 `find`、`upsert`、`consume`、`destroy`、
 Webhook 使用 HMAC-SHA256、时间戳、请求 ID 与幂等表 `webhook_events`。
 具体 Flarum 事件与认证 API 在阶段三依据安装版本源码确认，不猜测。
 
-## 8. 当前阶段实现状态
+## 9. 当前阶段实现状态
 
 已实现：
 
@@ -124,7 +138,7 @@ Webhook 使用 HMAC-SHA256、时间戳、请求 ID 与幂等表 `webhook_events`
 - Flarum Bridge、真实登录、Session、OIDC Provider、Client 管理、个人中心、
   管理后台、TLS 与备份。
 
-## 9. 关键决策
+## 10. 关键决策
 
 1. **ESM 后端**：oidc-provider 9 仅提供 ESM，后端统一 `"type": "module"`。
 2. **Prisma 6 稳定版**：避免使用最新标签下的 8.x 预发布版本。
