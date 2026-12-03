@@ -1,0 +1,213 @@
+// Spark Pass database schema.
+// Business tables follow AGENTS.md sections 5-7; oidc_payloads backs the
+// PostgreSQL adapter required by AGENTS.md section 6.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserStatus {
+  active
+  suspended
+  deleted
+
+  @@map("user_status")
+}
+
+enum ClientType {
+  public
+  confidential
+
+  @@map("client_type")
+}
+
+enum WebhookStatus {
+  received
+  processed
+  failed
+  ignored
+
+  @@map("webhook_status")
+}
+
+enum IdentityProvider {
+  flarum
+
+  @@map("identity_provider")
+}
+
+model User {
+  id             String  @id @default(uuid()) @db.Uuid
+  username       String  @unique
+  displayName    String? @map("display_name")
+  email          String  @unique
+  emailVerified  Boolean @default(false) @map("email_verified")
+  avatarUrl      String? @map("avatar_url")
+  status         UserStatus @default(active)
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  externalIdentities ExternalIdentity[]
+  sessions           LoginSession[]
+  consents           OAuthConsent[]
+  auditLogs          AuditLog[]
+
+  @@map("users")
+}
+
+model ExternalIdentity {
+  id               String           @id @default(uuid()) @db.Uuid
+  userId           String           @map("user_id") @db.Uuid
+  provider         IdentityProvider @default(flarum)
+  externalId       String           @map("external_id")
+  externalUsername String?          @map("external_username")
+  syncedAt         DateTime         @default(now()) @map("synced_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, externalId])
+  @@index([userId])
+  @@map("external_identities")
+}
+
+model OAuthClient {
+  id               String     @id @default(uuid()) @db.Uuid
+  clientId         String     @unique @map("client_id")
+  clientSecretHash String?    @map("client_secret_hash")
+  name             String
+  description      String?
+  clientType       ClientType @default(confidential) @map("client_type")
+  allowedScopes    String[]   @default([]) @map("allowed_scopes")
+  isActive         Boolean    @default(true) @map("is_active")
+  createdAt        DateTime   @default(now()) @map("created_at")
+  updatedAt        DateTime   @updatedAt @map("updated_at")
+
+  redirectUris OAuthClientRedirectUri[]
+  consents     OAuthConsent[]
+
+  @@map("oauth_clients")
+}
+
+model OAuthClientRedirectUri {
+  id        String   @id @default(uuid()) @db.Uuid
+  clientId  String   @map("client_id") @db.Uuid
+  uri       String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  client OAuthClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@unique([clientId, uri])
+  @@index([clientId])
+  @@map("oauth_client_redirect_uris")
+}
+
+model OAuthConsent {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  clientId  String    @map("client_id") @db.Uuid
+  scopes    String[]  @default([])
+  grantedAt DateTime  @default(now()) @map("granted_at")
+  revokedAt DateTime? @map("revoked_at")
+
+  user   User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  client OAuthClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, clientId])
+  @@index([clientId])
+  @@map("oauth_consents")
+}
+
+model LoginSession {
+  id              String    @id @default(uuid()) @db.Uuid
+  userId          String    @map("user_id") @db.Uuid
+  sessionTokenHash String   @unique @map("session_token_hash")
+  userAgent       String?   @map("user_agent")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  lastSeenAt      DateTime  @default(now()) @map("last_seen_at")
+  idleExpiresAt   DateTime  @map("idle_expires_at")
+  absoluteExpiresAt DateTime @map("absolute_expires_at")
+  revokedAt       DateTime? @map("revoked_at")
+  revokeReason    String?   @map("revoke_reason")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([absoluteExpiresAt])
+  @@map("login_sessions")
+}
+
+model AuditLog {
+  id          String   @id @default(uuid()) @db.Uuid
+  actorUserId String?  @map("actor_user_id") @db.Uuid
+  action      String
+  targetType  String?  @map("target_type")
+  targetId    String?  @map("target_id")
+  metadata    Json?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  actor User? @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([actorUserId])
+  @@index([action])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+model WebhookEvent {
+  id              String        @id @default(uuid()) @db.Uuid
+  provider        IdentityProvider @default(flarum)
+  eventType       String        @map("event_type")
+  externalEventId String        @map("external_event_id")
+  status          WebhookStatus @default(received)
+  payload         Json
+  signature       String?
+  receivedAt      DateTime      @default(now()) @map("received_at")
+  processedAt     DateTime?     @map("processed_at")
+  attempts        Int           @default(0)
+  error           String?
+
+  @@unique([provider, externalEventId])
+  @@index([status])
+  @@map("webhook_events")
+}
+
+model SigningKey {
+  id            String    @id @default(uuid()) @db.Uuid
+  kid           String    @unique
+  algorithm     String    @default("RS256")
+  publicKeyPem  String    @map("public_key_pem") @db.Text
+  privateKeyPem String    @map("private_key_pem") @db.Text
+  isActive      Boolean   @default(true) @map("is_active")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  expiresAt     DateTime? @map("expires_at")
+  retiredAt     DateTime? @map("retired_at")
+
+  @@index([isActive])
+  @@map("signing_keys")
+}
+
+// Generic payload storage for the oidc-provider PostgreSQL adapter.
+// Token expiry, consumption and revocation are tracked explicitly so the
+// adapter can implement find/upsert/consume/destroy/revokeByGrantId.
+model OidcPayload {
+  id         String    @id
+  model      String
+  payload    Json
+  grantId    String?   @map("grant_id")
+  uid        String?
+  userCode   String?   @map("user_code")
+  expiresAt  DateTime? @map("expires_at")
+  consumedAt DateTime? @map("consumed_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  @@index([model, expiresAt])
+  @@index([grantId])
+  @@index([uid])
+  @@index([userCode])
+  @@map("oidc_payloads")
+}

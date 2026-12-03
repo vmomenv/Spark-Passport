@@ -1,0 +1,35 @@
+import { describe, expect, it } from "vitest";
+
+import { loadConfig } from "./env.js";
+
+const validEnv = {
+  NODE_ENV: "test",
+  API_PORT: "3000",
+  OIDC_ISSUER: "http://localhost:3000",
+  DATABASE_URL: "postgresql://spark_pass:secret@localhost:5432/spark_pass?schema=public",
+  REDIS_URL: "redis://localhost:6379",
+  SESSION_SECRET: "0123456789abcdef0123456789abcdef",
+};
+
+describe("loadConfig", () => {
+  it("parses a valid environment", () => {
+    const config = loadConfig(validEnv);
+
+    expect(config.API_PORT).toBe(3000);
+    expect(config.TRUST_PROXY).toBe(false);
+    expect(config.NODE_ENV).toBe("test");
+  });
+
+  it("rejects a short session secret", () => {
+    expect(() => loadConfig({ ...validEnv, SESSION_SECRET: "too-short" })).toThrow();
+  });
+
+  it("rejects an invalid database URL", () => {
+    expect(() => loadConfig({ ...validEnv, DATABASE_URL: "not-a-url" })).toThrow();
+  });
+
+  it("enables proxy trust only for the explicit string true", () => {
+    expect(loadConfig({ ...validEnv, TRUST_PROXY: "true" }).TRUST_PROXY).toBe(true);
+    expect(loadConfig({ ...validEnv, TRUST_PROXY: "false" }).TRUST_PROXY).toBe(false);
+  });
+});

@@ -1,0 +1,166 @@
+# Spark Pass · 星火通行证
+
+Spark Pass 是星火社区生态的统一身份认证中心（Identity Provider）。用户使用现有
+Flarum 账户登录，其他项目通过标准 OAuth 2.0 / OpenID Connect 接入，不直接接触
+Flarum 密码或内部认证逻辑。
+
+> 当前处于**阶段一：工程初始化**。登录、授权、个人中心与管理后台尚未实现，页面不会
+> 提供可用的登录入口，也不会伪造认证结果。
+
+## 技术栈
+
+| 层            | 技术                    | 版本                          |
+| ------------- | ----------------------- | ----------------------------- |
+| 运行时        | Node.js                 | 22.18.0（要求 `>=22.12 <25`） |
+| 包管理        | pnpm Workspaces         | 10.14.0                       |
+| 后端          | Express                 | 5.3.0                         |
+| OIDC          | oidc-provider（ESM）    | 9.16.0                        |
+| 校验          | Zod                     | 4.6.7                         |
+| ORM           | Prisma / @prisma/client | 6.19.3                        |
+| 数据库        | PostgreSQL              | 17（Docker 镜像）             |
+| 缓存          | Redis                   | 7（Docker 镜像）              |
+| 前端          | React / React DOM       | 19.3.1                        |
+| 构建          | Vite                    | 8.4.1                         |
+| 样式          | Tailwind CSS            | 4.3.5                         |
+| 路由          | React Router DOM        | 7.18.7                        |
+| 数据请求      | TanStack Query          | 5.108.4                       |
+| 单元/集成测试 | Vitest                  | 5.1.2                         |
+| E2E           | Playwright              | 1.65.2                        |
+| 语言          | TypeScript              | 5.9.3                         |
+
+### 版本选择说明
+
+- `oidc-provider@9.16.0` 是 ESM-only 包，因此后端使用 ESM + NodeNext 模块解析。
+- `prisma@latest` 当前指向 8.x 预发布版本，生产项目固定使用稳定版 `6.19.3`。
+- `typescript@latest` 已到 7.x，但 `typescript-eslint@8.74.0` 要求 `<6.1.0`，
+  因此固定 TypeScript 5.9.3。
+- `react-router@8` 要求 Node `>=22.22.0`，当前运行时为 22.18.0，因此使用
+  兼容的 `react-router-dom@7.18.7`。
+- 依赖版本全部精确锁定，`pnpm-lock.yaml` 必须提交。
+
+## 目录结构
+
+```text
+Spark-Passport/
+├── apps/
+│   ├── api/                 # Express API，OIDC Provider 将在阶段五接入
+│   └── web/                 # React + Vite 前端
+├── packages/
+│   ├── database/            # Prisma Schema、Migration、数据库客户端
+│   └── shared/              # 跨端共享常量与类型
+├── deploy/
+│   └── nginx/               # 反向代理与 SPA 配置
+├── docs/                    # 架构与开发路线
+├── tests/e2e/               # Playwright 测试
+├── docker-compose.yml
+├── playwright.config.ts
+├── pnpm-workspace.yaml
+└── AGENTS.md
+```
+
+## 本地开发
+
+### 前置条件
+
+- Node.js 22.18.0（`nvm use` 会读取 `.nvmrc`）
+- pnpm 10.x（`corepack enable` 后可自动使用 `packageManager` 指定的版本）
+- Docker 与 Docker Compose（用于 PostgreSQL / Redis）
+
+### 启动步骤
+
+```bash
+# 1. 安装依赖
+pnpm install
+
+# 2. 准备环境变量（不要提交 .env）
+cp .env.example .env
+# 修改 DATABASE_URL、SESSION_SECRET 等值
+
+# 3. 启动 PostgreSQL 与 Redis
+docker compose up -d db redis
+
+# 4. 生成 Prisma Client 并执行迁移
+pnpm db:generate
+pnpm db:migrate
+
+# 5. 同时启动 API（3000）与 Web（5173）
+pnpm dev
+```
+
+健康检查：`curl http://localhost:3000/api/health`
+
+### 常用命令
+
+| 命令                                    | 说明                             |
+| --------------------------------------- | -------------------------------- |
+| `pnpm dev`                              | 并行启动 API 与前端开发服务器    |
+| `pnpm build`                            | 按依赖顺序构建所有 workspace     |
+| `pnpm typecheck`                        | 严格类型检查                     |
+| `pnpm lint`                             | ESLint                           |
+| `pnpm format:check`                     | Prettier 检查                    |
+| `pnpm test`                             | Vitest 单元/集成测试             |
+| `pnpm test:e2e`                         | Playwright E2E（需要先构建 Web） |
+| `pnpm db:generate`                      | 生成 Prisma Client               |
+| `pnpm db:migrate`                       | 开发环境创建并应用迁移           |
+| `pnpm db:deploy`                        | 生产环境应用迁移                 |
+| `pnpm exec playwright install chromium` | 下载 Playwright 管理的 Chromium  |
+
+如果尚未下载 Playwright 浏览器，可临时使用系统 Chrome：
+`PLAYWRIGHT_EXECUTABLE_PATH=/usr/bin/google-chrome pnpm test:e2e`。
+
+### 环境变量
+
+见 `.env.example`。关键项：
+
+- `DATABASE_URL`：PostgreSQL 连接串。
+- `REDIS_URL`：Redis 连接串。
+- `SESSION_SECRET`：至少 32 字符，用 `openssl rand -hex 32` 生成。
+- `OIDC_ISSUER`：OIDC Issuer，生产环境为 `https://passport.spark-app.store`。
+- `POSTGRES_PASSWORD`：Docker Compose 必填，生产环境禁止使用示例值。
+
+## Docker Compose
+
+`docker-compose.yml` 定义 `db`、`redis`、`api`、`web`、`nginx` 五个服务。
+PostgreSQL 与 Redis 只在内部网络可见，不映射公网端口。Nginx 默认监听宿主机
+`8080` 端口（`HTTP_PORT` 可覆盖），生产环境应由外层 TLS 终止后转发。
+
+```bash
+cp .env.example .env
+# 设置强密码与 SESSION_SECRET
+docker compose config        # 校验配置
+docker compose up -d --build
+curl http://localhost:8080/api/health
+```
+
+当前 Nginx 未配置 TLS 证书，HTTPS 在阶段十完成。
+
+## 数据库结构（阶段一）
+
+业务表：
+
+- `users`：Spark Pass 本地用户，UUID 主键。
+- `external_identities`：外部身份映射，唯一约束 `(provider, external_id)`。
+- `oauth_clients` / `oauth_client_redirect_uris`：OAuth Client 与回调地址。
+- `oauth_consents`：用户授权记录。
+- `login_sessions`：服务端 SSO 会话，保存 Session Token 哈希。
+- `audit_logs`：管理操作与安全审计。
+- `webhook_events`：Flarum Webhook 幂等记录。
+- `signing_keys`：JWT 签名密钥。
+- `oidc_payloads`：oidc-provider PostgreSQL Adapter 的通用载荷存储。
+
+完整定义见 `packages/database/prisma/schema.prisma`，迁移文件见
+`packages/database/prisma/migrations/`。
+
+## 安全约定
+
+- 不保存 Flarum 明文密码或密码哈希。
+- 不在代码、文档或日志中写入真实密钥、Token、Session Cookie。
+- 环境变量通过 `.env` 注入，`.env` 已被 `.gitignore` 忽略。
+- 生产环境启动时必须显式提供 `POSTGRES_PASSWORD` 与 `SESSION_SECRET`。
+- 当前阶段尚未实现登录，因此没有可被绕过的认证入口。
+
+## 文档
+
+- [架构说明](docs/architecture.md)
+- [开发路线](docs/development-roadmap.md)
+- [项目规范](AGENTS.md)
