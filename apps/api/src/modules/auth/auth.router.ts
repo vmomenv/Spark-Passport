@@ -42,6 +42,7 @@ function publicUser(user: User) {
     email: user.email,
     emailVerified: user.emailVerified,
     avatarUrl: user.avatarUrl,
+    isAdmin: user.isAdmin,
     status: user.status,
     createdAt: user.createdAt,
   };

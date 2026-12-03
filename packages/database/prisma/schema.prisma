@@ -48,6 +48,7 @@ model User {
   email          String  @unique
   emailVerified  Boolean @default(false) @map("email_verified")
   avatarUrl      String? @map("avatar_url")
+  isAdmin        Boolean @default(false) @map("is_admin")
   status         UserStatus @default(active)
   createdAt      DateTime @default(now()) @map("created_at")
   updatedAt      DateTime @updatedAt @map("updated_at")
@@ -85,12 +86,14 @@ model OAuthClient {
   clientType       ClientType @default(confidential) @map("client_type")
   allowedScopes    String[]   @default([]) @map("allowed_scopes")
   isActive         Boolean    @default(true) @map("is_active")
+  archivedAt       DateTime?  @map("archived_at")
   createdAt        DateTime   @default(now()) @map("created_at")
   updatedAt        DateTime   @updatedAt @map("updated_at")
 
   redirectUris OAuthClientRedirectUri[]
   consents     OAuthConsent[]
 
+  @@index([isActive])
   @@map("oauth_clients")
 }
 

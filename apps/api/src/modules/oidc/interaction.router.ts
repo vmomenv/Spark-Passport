@@ -6,7 +6,7 @@ import { createLoadSession, requireAuth, createRequireCsrf } from "../auth/auth.
 import { SessionService } from "../auth/session.service.js";
 
 export interface InteractionRouterDependencies {
-  provider: Provider;
+  getProvider: () => Provider;
   sessions: SessionService;
   secureCookies: boolean;
 }
@@ -16,14 +16,14 @@ function stringParam(value: unknown): string {
 }
 
 export function createInteractionRouter(dependencies: InteractionRouterDependencies): Router {
-  const { provider, sessions, secureCookies } = dependencies;
+  const { getProvider, sessions, secureCookies } = dependencies;
   const router: Router = Router();
 
   router.use(createLoadSession(sessions, secureCookies));
 
   router.get("/:uid", async (request, response) => {
     try {
-      const details = await provider.interactionDetails(request, response);
+      const details = await getProvider().interactionDetails(request, response);
 
       response.json({
         uid: details.uid,
@@ -52,7 +52,7 @@ export function createInteractionRouter(dependencies: InteractionRouterDependenc
       }
 
       try {
-        const details = await provider.interactionDetails(request, response);
+        const details = await getProvider().interactionDetails(request, response);
         const clientId = stringParam(details.params.client_id);
         const scope = stringParam(details.params.scope) || "openid";
 
@@ -61,6 +61,7 @@ export function createInteractionRouter(dependencies: InteractionRouterDependenc
           return;
         }
 
+        const provider = getProvider();
         const grant = new provider.Grant({
           accountId: auth.user.id,
           clientId,
@@ -78,7 +79,7 @@ export function createInteractionRouter(dependencies: InteractionRouterDependenc
           consent: { grantId },
         };
 
-        await provider.interactionFinished(request, response, result, {
+        await getProvider().interactionFinished(request, response, result, {
           mergeWithLastSubmission: true,
         });
       } catch {

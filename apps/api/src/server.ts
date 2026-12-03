@@ -7,19 +7,20 @@ import { createDatabaseClient } from "@spark-pass/database";
 import { createApp } from "./app.js";
 import { loadConfig } from "./config/env.js";
 import { createRedisClient } from "./lib/redis.js";
-import { createOidcProvider } from "./modules/oidc/provider.js";
+import { OidcProviderManager } from "./modules/oidc/manager.js";
 
 const config = loadConfig();
 const database = createDatabaseClient();
 const redis = createRedisClient(config.REDIS_URL);
 await redis.connect();
-const oidcProvider = await createOidcProvider({
+const oidcManager = new OidcProviderManager({
   database,
   issuer: config.OIDC_ISSUER,
   sessionSecret: config.SESSION_SECRET,
   clientSecretEncryptionKey: config.CLIENT_SECRET_ENCRYPTION_KEY,
   secureCookies: config.NODE_ENV === "production",
 });
+await oidcManager.initialize();
 const app = createApp({
   webhookSecret: config.FLARUM_WEBHOOK_SECRET,
   database,
@@ -28,7 +29,8 @@ const app = createApp({
   bridgeSecret: config.FLARUM_BRIDGE_SECRET,
   secureCookies: config.NODE_ENV === "production",
   trustProxy: config.TRUST_PROXY,
-  oidcProvider,
+  oidcManager,
+  clientSecretEncryptionKey: config.CLIENT_SECRET_ENCRYPTION_KEY,
 });
 const server = createServer(app);
 

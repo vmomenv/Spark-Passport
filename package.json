@@ -26,7 +26,8 @@
     "db:deploy": "pnpm --filter @spark-pass/database migrate:deploy",
     "oidc:seed-client": "pnpm --filter @spark-pass/api exec tsx scripts/seed-demo-client.ts",
     "test:flarum": "node deploy/local-flarum/bridge-smoke.mjs",
-    "test:fullstack": "node deploy/local-flarum/full-stack-smoke.mjs"
+    "test:fullstack": "node deploy/local-flarum/full-stack-smoke.mjs",
+    "admin:grant": "pnpm --filter @spark-pass/api exec tsx scripts/grant-admin.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
