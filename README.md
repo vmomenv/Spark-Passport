@@ -343,6 +343,40 @@ pnpm admin:grant <用户名或邮箱>
 - 所有变更写入 `audit_logs`：创建、更新、轮换、归档、拒绝访问。
 - 变更后自动重建 oidc-provider，Client 无需重启 API 即可生效。
 
+## 接入 Demo
+
+仓库提供两个独立 OIDC 客户端：
+
+- `demo/web-app`：Express + `openid-client`，机密客户端，服务端 Session。
+- `demo/spa`：Vite + `oidc-client-ts`，公共客户端，强制 PKCE。
+
+```bash
+DEMO_WEB_CLIENT_SECRET='<32+ 字符随机值>' pnpm demo:seed
+pnpm demo:web
+pnpm demo:spa
+PLAYWRIGHT_EXECUTABLE_PATH=/usr/bin/google-chrome pnpm test:sso
+```
+
+E2E 覆盖：真实 Flarum 登录 → Web Demo PKCE/UserInfo → SPA 免密 SSO → SPA
+PKCE/UserInfo。详见 [`demo/README.md`](demo/README.md)。
+
+## 生产部署
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+```
+
+包含 HTTPS Nginx、限流、健康检查、PostgreSQL/Redis 内网隔离、备份恢复脚本与生产预检。
+
+- [部署文档](docs/deployment.md)
+- [上线检查清单](docs/go-live-checklist.md)
+
+```bash
+pnpm prod:check                  # 生产环境预检
+./deploy/backup/backup.sh        # 数据库备份
+./deploy/backup/restore.sh FILE  # 数据库恢复
+```
+
 ## 安全约定
 
 - 不保存 Flarum 明文密码或密码哈希。

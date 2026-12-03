@@ -145,6 +145,9 @@ Webhook 使用 HMAC-SHA256、时间戳、请求 ID 与幂等表 `webhook_events`
   授权交互直连 `/interaction` API，应用列表直连 `/api/me/applications`。
 - 管理后台：用户、应用、用户授权、登录/审计日志、Webhook、签名密钥、系统状态；
   `/api/admin/*` 统一管理员守卫，并为每次访问写入 `admin.api_access` 审计。
+- 两个独立 Demo：Express 机密客户端与 Vite SPA 公共客户端，均只通过 Spark Pass
+  OIDC 登录；E2E 已验证真实 Flarum 登录与跨项目 SSO。
+- 生产部署：HTTPS Nginx、限流、健康/就绪检查、备份恢复脚本与预检脚本。
 
 未实现：
 

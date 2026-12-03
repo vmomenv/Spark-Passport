@@ -25,6 +25,8 @@ export function AuthorizePage() {
     queryFn: () => api.interaction(uid),
     enabled: uid.length > 0,
     retry: false,
+    staleTime: 0,
+    refetchOnMount: "always",
   });
   const me = useQuery({
     queryKey: ["me"],
@@ -34,10 +36,10 @@ export function AuthorizePage() {
   });
 
   useEffect(() => {
-    if (details.data && details.data.accountId === null) {
+    if (details.data && details.data.accountId === null && !details.isFetching) {
       navigate(`/login?returnTo=${encodeURIComponent(returnTo)}`, { replace: true });
     }
-  }, [details.data, navigate, returnTo]);
+  }, [details.data, details.isFetching, navigate, returnTo]);
 
   const approve = useMutation({
     mutationFn: () => api.completeInteraction(uid),
