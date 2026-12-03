@@ -78,7 +78,7 @@ export class FlarumBridgeClient {
           "X-Spark-Pass-Signature": signature,
         },
         body,
-        signal: AbortSignal.timeout(5000),
+        signal: AbortSignal.timeout(15_000),
       });
     } catch {
       throw new FlarumBridgeError("Flarum bridge is unreachable.", undefined);
