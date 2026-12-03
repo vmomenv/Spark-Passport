@@ -1,0 +1,27 @@
+{
+  "name": "spark-pass/flarum-bridge",
+  "description": "Spark Pass bridge: Flarum 1.x account authentication and signed webhooks.",
+  "type": "flarum-extension",
+  "license": "MIT",
+  "keywords": [
+    "flarum",
+    "spark-pass",
+    "identity",
+    "oauth"
+  ],
+  "require": {
+    "php": "^8.0",
+    "flarum/core": "^1.8.0"
+  },
+  "autoload": {
+    "psr-4": {
+      "SparkPass\\Bridge\\": "src/"
+    }
+  },
+  "extra": {
+    "flarum-extension": {
+      "title": "Spark Pass Bridge",
+      "category": "feature"
+    }
+  }
+}
