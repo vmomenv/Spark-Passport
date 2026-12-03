@@ -111,6 +111,9 @@ Webhook 使用 HMAC-SHA256、时间戳、请求 ID 与幂等表 `webhook_events`
 - Prisma Schema、初始迁移、PostgreSQL 与 Redis Compose 配置。
 - React 落地页、Tailwind 4、shadcn 配置与基础 Button。
 - Vitest 测试、Playwright 冒烟测试、Docker/Nginx 基础配置。
+- 用户服务：创建、按 ID/邮箱查询、唯一冲突映射为领域错误。
+- 外部身份服务：Flarum 资料规范化、事务内创建用户与映射、唯一约束竞争后的重读、
+  已验证邮箱关联、未验证邮箱拒绝接管、每次登录同步权威资料。
 
 未实现：
 

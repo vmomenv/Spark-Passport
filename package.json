@@ -14,6 +14,7 @@
     "build": "pnpm -r build",
     "typecheck": "pnpm --filter @spark-pass/shared build && pnpm -r typecheck",
     "test": "pnpm -r --if-present test",
+    "test:integration": "pnpm --filter @spark-pass/api exec vitest run integration",
     "test:e2e": "playwright test",
     "lint": "eslint .",
     "format": "prettier --write .",
