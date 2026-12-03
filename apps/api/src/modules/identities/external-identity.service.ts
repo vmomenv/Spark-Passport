@@ -43,6 +43,32 @@ export class ExternalIdentityService {
   }
 
   /**
+   * Marks the mapped user as deleted without creating a new account when the
+   * mapping is unknown (for example an event for a user Spark Pass never saw).
+   */
+  async markDeletedByExternalIdentity(externalId: string): Promise<User | null> {
+    const identity = await this.findIdentity(externalId);
+
+    if (!identity) {
+      return null;
+    }
+
+    return this.database.$transaction(async (transaction) => {
+      const user = await transaction.user.update({
+        where: { id: identity.userId },
+        data: { status: "deleted" },
+      });
+
+      await transaction.externalIdentity.update({
+        where: { id: identity.id },
+        data: { syncedAt: new Date() },
+      });
+
+      return user;
+    });
+  }
+
+  /**
    * Resolves a Flarum account to a Spark Pass user.
    *
    * Concurrency strategy: user and mapping are created in one transaction.

@@ -9,6 +9,7 @@ const validEnv = {
   DATABASE_URL: "postgresql://spark_pass:secret@localhost:5432/spark_pass?schema=public",
   REDIS_URL: "redis://localhost:6379",
   SESSION_SECRET: "0123456789abcdef0123456789abcdef",
+  FLARUM_WEBHOOK_SECRET: "fedcba9876543210fedcba9876543210",
 };
 
 describe("loadConfig", () => {

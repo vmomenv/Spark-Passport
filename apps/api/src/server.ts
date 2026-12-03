@@ -2,11 +2,17 @@ import "dotenv/config";
 
 import { createServer } from "node:http";
 
+import { createDatabaseClient } from "@spark-pass/database";
+
 import { createApp } from "./app.js";
 import { loadConfig } from "./config/env.js";
 
 const config = loadConfig();
-const app = createApp();
+const database = createDatabaseClient();
+const app = createApp({
+  webhookSecret: config.FLARUM_WEBHOOK_SECRET,
+  database,
+});
 const server = createServer(app);
 
 server.listen(config.API_PORT, () => {
@@ -20,16 +26,24 @@ server.listen(config.API_PORT, () => {
   );
 });
 
-function shutdown(signal: NodeJS.Signals): void {
+async function shutdown(signal: NodeJS.Signals): Promise<void> {
   console.log(JSON.stringify({ level: "info", message: "shutting down", signal }));
-  server.close((error) => {
+
+  server.close(async (error) => {
+    await database.$disconnect();
+
     if (error) {
       console.error(JSON.stringify({ level: "error", message: "shutdown failed" }));
       process.exit(1);
     }
+
     process.exit(0);
   });
 }
 
-process.on("SIGTERM", shutdown);
-process.on("SIGINT", shutdown);
+process.on("SIGTERM", (signal) => {
+  void shutdown(signal);
+});
+process.on("SIGINT", (signal) => {
+  void shutdown(signal);
+});
