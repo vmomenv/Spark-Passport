@@ -35,8 +35,12 @@ pnpm demo:spa
 ## 跨项目 SSO 测试
 
 ```bash
+DEMO_TEST_USERNAME='<真实论坛测试账户>' \
+DEMO_TEST_PASSWORD='<测试账户密码>' \
 PLAYWRIGHT_EXECUTABLE_PATH=/usr/bin/google-chrome pnpm test:sso
 ```
+
+不要将真实密码写入脚本或提交到仓库。
 
 测试内容：
 
