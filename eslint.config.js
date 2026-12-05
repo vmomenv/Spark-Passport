@@ -40,7 +40,14 @@ export default tseslint.config(
     },
   },
   {
-    files: ["apps/api/**/*.ts", "packages/**/*.ts", "tests/**/*.ts", "*.ts", "deploy/**/*.mjs", "scripts/**/*.mjs"],
+    files: [
+      "apps/api/**/*.ts",
+      "packages/**/*.ts",
+      "tests/**/*.ts",
+      "*.ts",
+      "deploy/**/*.mjs",
+      "scripts/**/*.mjs",
+    ],
     languageOptions: {
       globals: globals.node,
     },
