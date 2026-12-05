@@ -1,0 +1,992 @@
+openapi: 3.1.0
+info:
+  title: Spark Pass API
+  version: 0.1.0
+  description: |
+    Spark Pass 身份中心业务 API、管理 API 与 Flarum Webhook 接收端。
+    标准 OIDC 端点（/auth、/token、/userinfo、/jwks、/revoke、/introspect、
+    /session/end）由 oidc-provider 提供，详见 docs/oidc-integration.md。
+servers:
+  - url: https://passport.spark-app.store
+    description: Production
+  - url: http://localhost:3000
+    description: Local development
+tags:
+  - name: Health
+  - name: Auth
+  - name: Me
+  - name: Admin Clients
+  - name: Admin Users
+  - name: Admin Logs
+  - name: Admin Keys
+  - name: Admin System
+  - name: Webhooks
+
+paths:
+  /api/health:
+    get:
+      tags: [Health]
+      summary: 存活检查
+      security: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, const: ok }
+                  service: { type: string }
+                  timestamp: { type: string, format: date-time }
+
+  /api/health/ready:
+    get:
+      tags: [Health]
+      summary: 就绪检查（PostgreSQL + Redis）
+      security: []
+      responses:
+        "200":
+          description: Ready
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, const: ready }
+                  database: { type: boolean }
+                  redis: { type: boolean }
+        "503":
+          description: Not ready
+
+  /api/auth/csrf:
+    get:
+      tags: [Auth]
+      summary: 签发登录 CSRF Token
+      security: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [csrfToken]
+                properties:
+                  csrfToken: { type: string }
+
+  /api/auth/login:
+    post:
+      tags: [Auth]
+      summary: 使用 Flarum 账户登录
+      security:
+        - csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [identification, password]
+              properties:
+                identification: { type: string, maxLength: 254 }
+                password: { type: string, maxLength: 1024 }
+      responses:
+        "200":
+          description: 登录成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user: { $ref: "#/components/schemas/User" }
+                  csrfToken: { type: string }
+        "400": { $ref: "#/components/responses/InvalidRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: CSRF 失败或账户封禁
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "502":
+          description: Flarum Bridge 不可用
+
+  /api/auth/logout:
+    post:
+      tags: [Auth]
+      summary: 退出登录
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      responses:
+        "200":
+          description: 已退出
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, const: logged_out }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/auth/session:
+    get:
+      tags: [Auth]
+      summary: 当前登录用户
+      security: [{ sessionCookie: [] }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user: { $ref: "#/components/schemas/User" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /api/me:
+    get:
+      tags: [Me]
+      summary: 当前用户
+      security: [{ sessionCookie: [] }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user: { $ref: "#/components/schemas/User" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /api/me/sessions:
+    get:
+      tags: [Me]
+      summary: 登录设备列表
+      security: [{ sessionCookie: [] }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sessions:
+                    type: array
+                    items: { $ref: "#/components/schemas/LoginSession" }
+
+  /api/me/sessions/{id}:
+    delete:
+      tags: [Me]
+      summary: 撤销单个设备会话
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "200":
+          description: 已撤销
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, const: revoked }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/me/sessions/revoke-all:
+    post:
+      tags: [Me]
+      summary: 撤销全部会话
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      responses:
+        "200":
+          description: 已撤销
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, const: revoked }
+                  count: { type: integer }
+
+  /api/me/applications:
+    get:
+      tags: [Me]
+      summary: 已授权应用
+      security: [{ sessionCookie: [] }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  applications:
+                    type: array
+                    items: { $ref: "#/components/schemas/Application" }
+
+  /api/me/applications/{id}:
+    delete:
+      tags: [Me]
+      summary: 撤销应用授权
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "200":
+          description: 已撤销
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, const: revoked }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/admin/clients:
+    get:
+      tags: [Admin Clients]
+      summary: OAuth Client 列表
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - name: includeArchived
+          in: query
+          schema: { type: boolean, default: false }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  clients:
+                    type: array
+                    items: { $ref: "#/components/schemas/Client" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [Admin Clients]
+      summary: 创建 OAuth Client
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ClientCreate" }
+      responses:
+        "201":
+          description: 创建成功，client_secret 仅出现一次
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  client: { $ref: "#/components/schemas/Client" }
+                  client_secret:
+                    type: [string, "null"]
+
+  /api/admin/clients/{id}:
+    get:
+      tags: [Admin Clients]
+      summary: Client 详情
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  client: { $ref: "#/components/schemas/Client" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [Admin Clients]
+      summary: 修改 Client
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ClientUpdate" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  client: { $ref: "#/components/schemas/Client" }
+    delete:
+      tags: [Admin Clients]
+      summary: 归档 Client
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "200":
+          description: 已归档
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, const: archived }
+
+  /api/admin/clients/{id}/secret:
+    post:
+      tags: [Admin Clients]
+      summary: 轮换 Client Secret
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "200":
+          description: 新 Secret 仅返回一次
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  client_secret: { type: string }
+        "400":
+          description: 公共客户端没有 Secret
+
+  /api/admin/users:
+    get:
+      tags: [Admin Users]
+      summary: 用户列表
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - name: query
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [active, suspended, deleted]
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  users:
+                    type: array
+                    items: { $ref: "#/components/schemas/AdminUser" }
+                  total: { type: integer }
+                  page: { type: integer }
+                  pageSize: { type: integer }
+
+  /api/admin/users/{id}:
+    get:
+      tags: [Admin Users]
+      summary: 用户详情
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user: { $ref: "#/components/schemas/AdminUserDetail" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [Admin Users]
+      summary: 修改用户管理员权限
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [isAdmin]
+              properties:
+                isAdmin: { type: boolean }
+      responses:
+        "200":
+          description: OK
+        "400":
+          description: 不允许取消自己的管理员权限
+
+  /api/admin/users/{id}/revoke-sessions:
+    post:
+      tags: [Admin Users]
+      summary: 撤销用户全部会话与 OIDC Token
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, const: revoked }
+                  count: { type: integer }
+
+  /api/admin/consents:
+    get:
+      tags: [Admin Users]
+      summary: 用户授权列表
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - name: userId
+          in: query
+          schema: { type: string }
+        - name: clientId
+          in: query
+          schema: { type: string }
+        - name: includeRevoked
+          in: query
+          schema: { type: boolean }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  consents:
+                    type: array
+                    items: { $ref: "#/components/schemas/Consent" }
+                  total: { type: integer }
+
+  /api/admin/consents/{id}:
+    delete:
+      tags: [Admin Users]
+      summary: 撤销用户授权
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "200":
+          description: 已撤销
+
+  /api/admin/audit-logs:
+    get:
+      tags: [Admin Logs]
+      summary: 审计日志
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - name: action
+          in: query
+          schema: { type: string }
+        - name: actorUserId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: from
+          in: query
+          schema: { type: string, format: date-time }
+        - name: to
+          in: query
+          schema: { type: string, format: date-time }
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  logs:
+                    type: array
+                    items: { $ref: "#/components/schemas/AuditLog" }
+                  total: { type: integer }
+
+  /api/admin/login-logs:
+    get:
+      tags: [Admin Logs]
+      summary: 登录日志
+      security: [{ sessionCookie: [] }]
+      responses:
+        "200":
+          description: OK
+
+  /api/admin/webhook-events:
+    get:
+      tags: [Admin Logs]
+      summary: Webhook 日志
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [received, processed, failed, ignored]
+        - name: eventType
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  events:
+                    type: array
+                    items: { $ref: "#/components/schemas/WebhookEvent" }
+                  total: { type: integer }
+
+  /api/admin/webhook-events/{id}:
+    get:
+      tags: [Admin Logs]
+      summary: Webhook 事件详情
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "200":
+          description: OK
+
+  /api/admin/signing-keys:
+    get:
+      tags: [Admin Keys]
+      summary: 签名密钥列表
+      security: [{ sessionCookie: [] }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  keys:
+                    type: array
+                    items: { $ref: "#/components/schemas/SigningKey" }
+
+  /api/admin/signing-keys/rotate:
+    post:
+      tags: [Admin Keys]
+      summary: 轮换 RS256 签名密钥
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      responses:
+        "201":
+          description: 新密钥
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  key: { $ref: "#/components/schemas/SigningKey" }
+
+  /api/admin/signing-keys/{id}/retire:
+    post:
+      tags: [Admin Keys]
+      summary: 退役旧密钥
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - $ref: "#/components/parameters/PathId"
+      responses:
+        "200":
+          description: 已退役
+        "400":
+          description: 不能退役最后一个活动密钥
+
+  /api/admin/system/status:
+    get:
+      tags: [Admin System]
+      summary: 系统状态与计数
+      security: [{ sessionCookie: [] }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SystemStatus" }
+
+  /internal/webhooks/flarum:
+    post:
+      tags: [Webhooks]
+      summary: 接收 Flarum 签名 Webhook
+      security: []
+      parameters:
+        - name: X-Spark-Pass-Event
+          in: header
+          required: true
+          schema: { type: string }
+        - name: X-Spark-Pass-Timestamp
+          in: header
+          required: true
+          schema: { type: string }
+        - name: X-Spark-Pass-Request-Id
+          in: header
+          required: true
+          schema: { type: string }
+        - name: X-Spark-Pass-Signature
+          in: header
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FlarumWebhook" }
+      responses:
+        "200":
+          description: 重复事件（幂等）
+        "202":
+          description: 已处理
+        "400":
+          description: payload 非法
+        "401":
+          description: 签名或时间戳错误
+
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: spark_pass_session
+    csrfHeader:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+
+  parameters:
+    PathId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string }
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    PageSize:
+      name: pageSize
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+
+  responses:
+    InvalidRequest:
+      description: 请求参数错误
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Unauthorized:
+      description: 未认证
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Forbidden:
+      description: 无权限或 CSRF 失败
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    NotFound:
+      description: 资源不存在
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    RateLimited:
+      description: 触发限流
+      headers:
+        Retry-After:
+          schema: { type: integer }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+        message: { type: string }
+
+    User:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        username: { type: string }
+        displayName: { type: [string, "null"] }
+        email: { type: string, format: email }
+        emailVerified: { type: boolean }
+        avatarUrl: { type: [string, "null"] }
+        isAdmin: { type: boolean }
+        status:
+          type: string
+          enum: [active, suspended, deleted]
+        createdAt: { type: string, format: date-time }
+
+    LoginSession:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        userAgent: { type: [string, "null"] }
+        current: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        lastSeenAt: { type: string, format: date-time }
+        idleExpiresAt: { type: string, format: date-time }
+
+    Application:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        clientId: { type: string }
+        name: { type: string }
+        description: { type: [string, "null"] }
+        scopes:
+          type: array
+          items: { type: string }
+        grantedAt: { type: string, format: date-time }
+        clientActive: { type: boolean }
+
+    Client:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        clientId: { type: string }
+        name: { type: string }
+        description: { type: [string, "null"] }
+        clientType:
+          type: string
+          enum: [confidential, public]
+        allowedScopes:
+          type: array
+          items: { type: string }
+        redirectUris:
+          type: array
+          items: { type: string, format: uri }
+        isActive: { type: boolean }
+        archivedAt: { type: [string, "null"] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    ClientCreate:
+      type: object
+      required: [name, clientType, allowedScopes, redirectUris]
+      properties:
+        name: { type: string }
+        description: { type: [string, "null"] }
+        clientType:
+          type: string
+          enum: [confidential, public]
+        allowedScopes:
+          type: array
+          items:
+            type: string
+            enum: [openid, profile, email, offline_access]
+        redirectUris:
+          type: array
+          minItems: 1
+          items: { type: string, format: uri }
+
+    ClientUpdate:
+      type: object
+      properties:
+        name: { type: string }
+        description: { type: [string, "null"] }
+        isActive: { type: boolean }
+        allowedScopes:
+          type: array
+          items:
+            type: string
+            enum: [openid, profile, email, offline_access]
+        redirectUris:
+          type: array
+          items: { type: string, format: uri }
+
+    AdminUser:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        username: { type: string }
+        displayName: { type: [string, "null"] }
+        email: { type: string, format: email }
+        emailVerified: { type: boolean }
+        avatarUrl: { type: [string, "null"] }
+        isAdmin: { type: boolean }
+        status:
+          type: string
+          enum: [active, suspended, deleted]
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    AdminUserDetail:
+      allOf:
+        - $ref: "#/components/schemas/AdminUser"
+        - type: object
+          properties:
+            externalIdentities:
+              type: array
+              items:
+                type: object
+                properties:
+                  provider: { type: string }
+                  externalId: { type: string }
+                  externalUsername: { type: [string, "null"] }
+                  syncedAt: { type: string, format: date-time }
+            sessions:
+              type: array
+              items: { $ref: "#/components/schemas/LoginSession" }
+            consents:
+              type: array
+              items: { $ref: "#/components/schemas/Consent" }
+
+    Consent:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        scopes:
+          type: array
+          items: { type: string }
+        grantedAt: { type: string, format: date-time }
+        revokedAt: { type: [string, "null"] }
+        user:
+          type: object
+          properties:
+            id: { type: string }
+            username: { type: string }
+            email: { type: string }
+        client:
+          type: object
+          properties:
+            id: { type: string }
+            clientId: { type: string }
+            name: { type: string }
+            isActive: { type: boolean }
+
+    AuditLog:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        action: { type: string }
+        targetType: { type: [string, "null"] }
+        targetId: { type: [string, "null"] }
+        metadata:
+          type: [object, "null"]
+          additionalProperties: true
+        createdAt: { type: string, format: date-time }
+        actor:
+          type: [object, "null"]
+          properties:
+            id: { type: string }
+            username: { type: string }
+
+    WebhookEvent:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        eventType: { type: string }
+        externalEventId: { type: string }
+        status:
+          type: string
+          enum: [received, processed, failed, ignored]
+        attempts: { type: integer }
+        error: { type: [string, "null"] }
+        receivedAt: { type: string, format: date-time }
+        processedAt: { type: [string, "null"] }
+
+    SigningKey:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        kid: { type: string }
+        algorithm: { type: string }
+        isActive: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        expiresAt: { type: [string, "null"] }
+        retiredAt: { type: [string, "null"] }
+
+    SystemStatus:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [ok, degraded]
+        database: { type: boolean }
+        redis: { type: boolean }
+        issuer: { type: string, format: uri }
+        version: { type: string }
+        node: { type: string }
+        uptimeSeconds: { type: integer }
+        counts:
+          type: object
+          properties:
+            users: { type: integer }
+            activeSessions: { type: integer }
+            clients: { type: integer }
+            activeConsents: { type: integer }
+            failedWebhooks: { type: integer }
+            activeSigningKeys: { type: integer }
+        lastWebhook:
+          type: [object, "null"]
+
+    FlarumWebhook:
+      type: object
+      required: [event, event_id, occurred_at, data]
+      properties:
+        event:
+          type: string
+          enum: [user.created, user.updated, user.suspended, user.unsuspended, user.deleted]
+        event_id: { type: string }
+        occurred_at: { type: string, format: date-time }
+        data:
+          type: object
+          properties:
+            user:
+              type: object
+              properties:
+                id: { type: string }
+                username: { type: string }
+                email: { type: string, format: email }
+                email_verified: { type: boolean }
+                avatar: { type: [string, "null"] }
+                status:
+                  type: string
+                  enum: [active, suspended, deleted]
