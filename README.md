@@ -394,6 +394,10 @@ pnpm prod:check                  # 生产环境预检
 
 ## 文档
 
+- [OIDC 接入指南](docs/oidc-integration.md)
+- [接入 Skill（给 AI Agent）](skills/spark-pass-oidc-integration/SKILL.md)
+- [部署文档](docs/deployment.md)
+- [上线检查清单](docs/go-live-checklist.md)
 - [架构说明](docs/architecture.md)
 - [开发路线](docs/development-roadmap.md)
 - [项目规范](AGENTS.md)
