@@ -77,8 +77,8 @@ pnpm install
 cp .env.example .env
 # 修改 DATABASE_URL、SESSION_SECRET 等值
 
-# 3. 启动 PostgreSQL 与 Redis
-docker compose up -d db redis
+# 3. 启动 PostgreSQL 与 Redis（开发环境暴露本机端口）
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d db redis
 
 # 4. 生成 Prisma Client 并执行迁移
 pnpm db:generate
