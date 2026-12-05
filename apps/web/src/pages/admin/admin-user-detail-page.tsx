@@ -6,6 +6,7 @@ import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { UserAvatar } from "@/components/user-avatar";
 import { api } from "@/lib/api";
 
 function formatDate(value: string | null): string {
@@ -54,16 +55,23 @@ export function AdminUserDetailPage() {
             <>
               <Card>
                 <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <CardTitle>{user.data.user.username}</CardTitle>
-                      {user.data.user.isAdmin ? <Badge variant="warning">管理员</Badge> : null}
-                      <Badge variant={user.data.user.status === "active" ? "success" : "neutral"}>
-                        {user.data.user.status}
-                      </Badge>
+                  <div className="flex items-center gap-4">
+                    <UserAvatar
+                      name={user.data.user.username}
+                      size="lg"
+                      src={user.data.user.avatarUrl}
+                    />
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <CardTitle>{user.data.user.username}</CardTitle>
+                        {user.data.user.isAdmin ? <Badge variant="warning">管理员</Badge> : null}
+                        <Badge variant={user.data.user.status === "active" ? "success" : "neutral"}>
+                          {user.data.user.status}
+                        </Badge>
+                      </div>
+                      <p className="mt-1 text-sm text-slate-600">{user.data.user.email}</p>
+                      <p className="mt-1 text-xs text-slate-500">用户 ID：{user.data.user.id}</p>
                     </div>
-                    <p className="mt-1 text-sm text-slate-600">{user.data.user.email}</p>
-                    <p className="mt-1 text-xs text-slate-500">用户 ID：{user.data.user.id}</p>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <Button

@@ -48,6 +48,7 @@ export interface AdminUserSummary {
   displayName: string | null;
   email: string;
   emailVerified: boolean;
+  avatarUrl: string | null;
   isAdmin: boolean;
   status: "active" | "suspended" | "deleted";
   createdAt: string;

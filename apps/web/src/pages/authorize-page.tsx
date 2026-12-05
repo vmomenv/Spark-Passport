@@ -5,6 +5,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
+import { UserAvatar } from "@/components/user-avatar";
 import { ApiError, api } from "@/lib/api";
 
 const scopeLabels: Record<string, string> = {
@@ -116,11 +117,14 @@ export function AuthorizePage() {
 
           <CardContent className="space-y-5">
             {me.data ? (
-              <div className="rounded-lg bg-slate-50 px-4 py-3 text-sm">
-                <p className="text-slate-500">当前账户</p>
-                <p className="mt-0.5 font-medium text-slate-900">
-                  {me.data.user.username} · {me.data.user.email}
-                </p>
+              <div className="flex items-center gap-3 rounded-lg bg-slate-50 px-4 py-3 text-sm">
+                <UserAvatar name={me.data.user.username} size="md" src={me.data.user.avatarUrl} />
+                <div>
+                  <p className="text-slate-500">当前账户</p>
+                  <p className="mt-0.5 font-medium text-slate-900">
+                    {me.data.user.username} · {me.data.user.email}
+                  </p>
+                </div>
               </div>
             ) : null}
 
