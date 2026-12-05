@@ -27,3 +27,6 @@ blob-report/
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Local secrets
+.secrets/
