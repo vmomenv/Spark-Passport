@@ -32,7 +32,8 @@
     "demo:web": "pnpm --filter @spark-pass/demo-web-app dev",
     "demo:spa": "pnpm --filter @spark-pass/demo-spa dev",
     "test:sso": "playwright test -c playwright.demo.config.ts",
-    "prod:check": "pnpm --filter @spark-pass/api exec tsx scripts/production-check.ts"
+    "prod:check": "pnpm --filter @spark-pass/api exec tsx scripts/production-check.ts",
+    "bridge:probe": "node scripts/probe-flarum-bridge.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
