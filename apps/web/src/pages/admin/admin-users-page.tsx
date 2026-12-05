@@ -6,6 +6,7 @@ import { AdminShell } from "@/components/admin-shell";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { UserAvatar } from "@/components/user-avatar";
 import { api } from "@/lib/api";
 
 export function AdminUsersPage() {
@@ -60,15 +61,18 @@ export function AdminUsersPage() {
                       key={user.id}
                       to={`/admin/users/${user.id}`}
                     >
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <p className="text-sm font-medium text-slate-900">{user.username}</p>
-                          {user.isAdmin ? <Badge variant="warning">管理员</Badge> : null}
-                          <Badge variant={user.status === "active" ? "success" : "neutral"}>
-                            {user.status}
-                          </Badge>
+                      <div className="flex items-center gap-3">
+                        <UserAvatar name={user.username} size="md" src={user.avatarUrl} />
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <p className="text-sm font-medium text-slate-900">{user.username}</p>
+                            {user.isAdmin ? <Badge variant="warning">管理员</Badge> : null}
+                            <Badge variant={user.status === "active" ? "success" : "neutral"}>
+                              {user.status}
+                            </Badge>
+                          </div>
+                          <p className="mt-1 text-xs text-slate-500">{user.email}</p>
                         </div>
-                        <p className="mt-1 text-xs text-slate-500">{user.email}</p>
                       </div>
                       <div className="text-xs text-slate-500 sm:text-right">
                         <p>

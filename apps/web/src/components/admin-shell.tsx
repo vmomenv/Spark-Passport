@@ -4,6 +4,7 @@ import { Link, NavLink, useNavigate } from "react-router-dom";
 
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { UserAvatar } from "@/components/user-avatar";
 import { ApiError, api, type ApiUser } from "@/lib/api";
 
 const navigation = [
@@ -71,6 +72,7 @@ export function AdminShell({ children }: { children: (user: ApiUser) => ReactNod
             </div>
           </Link>
           <div className="flex items-center gap-3 text-sm">
+            <UserAvatar name={me.data.user.username} size="sm" src={me.data.user.avatarUrl} />
             <span className="hidden text-slate-600 sm:block">{me.data.user.username}</span>
             <Link className="text-slate-600 hover:text-slate-900" to="/account">
               返回账户

@@ -3,6 +3,7 @@ import { useEffect, type ReactNode } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 
 import { Button } from "@/components/ui/button";
+import { UserAvatar } from "@/components/user-avatar";
 import { ApiError, api, type ApiUser } from "@/lib/api";
 
 const navigation = [
@@ -62,6 +63,7 @@ export function AccountShell({
             <span className="text-sm font-semibold text-slate-900">Spark Pass</span>
           </Link>
           <div className="flex items-center gap-3">
+            <UserAvatar name={user.username} size="sm" src={user.avatarUrl} />
             <span className="hidden text-sm text-slate-600 sm:block">{user.username}</span>
             <Button
               disabled={logout.isPending}

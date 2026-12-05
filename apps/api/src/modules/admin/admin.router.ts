@@ -75,6 +75,7 @@ export function createAdminRouter(dependencies: AdminRouterDependencies): Router
           displayName: true,
           email: true,
           emailVerified: true,
+          avatarUrl: true,
           isAdmin: true,
           status: true,
           createdAt: true,

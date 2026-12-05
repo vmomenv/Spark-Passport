@@ -4,6 +4,7 @@ import { AccountShell } from "@/components/account-shell";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
+import { UserAvatar } from "@/components/user-avatar";
 
 function formatDate(value: string): string {
   return new Intl.DateTimeFormat("zh-CN", { dateStyle: "long" }).format(new Date(value));
@@ -16,10 +17,13 @@ export function AccountPage() {
         <div className="space-y-6">
           <Card>
             <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-              <div>
-                <p className="text-xs font-medium uppercase tracking-wide text-slate-500">账户</p>
-                <h1 className="mt-1 text-2xl font-semibold text-slate-900">{user.username}</h1>
-                <p className="mt-1 text-sm text-slate-600">{user.email}</p>
+              <div className="flex items-center gap-4">
+                <UserAvatar name={user.username} size="lg" src={user.avatarUrl} />
+                <div>
+                  <p className="text-xs font-medium uppercase tracking-wide text-slate-500">账户</p>
+                  <h1 className="mt-1 text-2xl font-semibold text-slate-900">{user.username}</h1>
+                  <p className="mt-1 text-sm text-slate-600">{user.email}</p>
+                </div>
               </div>
               <Badge variant="success">已登录</Badge>
             </CardContent>
