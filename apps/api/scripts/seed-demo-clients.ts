@@ -18,6 +18,7 @@ const webSecret = process.env.DEMO_WEB_CLIENT_SECRET ?? randomBytes(32).toString
 const redirects = {
   web: process.env.DEMO_WEB_REDIRECT_URI ?? "http://localhost:4101/callback",
   spa: process.env.DEMO_SPA_REDIRECT_URI ?? "http://localhost:4102/callback",
+  linux: process.env.DEMO_LINUX_REDIRECT_URI ?? "http://127.0.0.1:53682/callback",
 };
 
 async function upsertClient(input: {
@@ -81,6 +82,14 @@ await upsertClient({
 });
 
 await upsertClient({
+  clientId: "demo-linux",
+  name: "Spark Demo Linux",
+  description: "Linux 原生应用示例：系统浏览器 + 回环回调 + PKCE",
+  clientType: "public",
+  redirectUri: redirects.linux,
+});
+
+await upsertClient({
   clientId: "demo-spa",
   name: "Spark Demo SPA",
   description: "独立的 OIDC 公共客户端示例（PKCE）",
@@ -99,6 +108,11 @@ console.log(
       spa: {
         client_id: "demo-spa",
         redirect_uri: redirects.spa,
+        client_type: "public",
+      },
+      linux: {
+        client_id: "demo-linux",
+        redirect_uri: redirects.linux,
         client_type: "public",
       },
     },

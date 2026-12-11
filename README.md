@@ -356,11 +356,13 @@ pnpm admin:grant <用户名或邮箱>
 
 - `demo/web-app`：Express + `openid-client`，机密客户端，服务端 Session。
 - `demo/spa`：Vite + `oidc-client-ts`，公共客户端，强制 PKCE。
+- `demo/linux-app`：Linux 原生公共客户端，系统浏览器 + 回环回调 + PKCE。
 
 ```bash
 DEMO_WEB_CLIENT_SECRET='<32+ 字符随机值>' pnpm demo:seed
 pnpm demo:web
 pnpm demo:spa
+pnpm demo:linux
 PLAYWRIGHT_EXECUTABLE_PATH=/usr/bin/google-chrome pnpm test:sso
 ```
 
