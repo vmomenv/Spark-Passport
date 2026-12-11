@@ -30,7 +30,12 @@ pnpm demo:web
 
 # 终端 3
 pnpm demo:spa
+
+# Linux 原生应用（系统浏览器 + PKCE）
+pnpm demo:linux
 ```
+
+Linux 应用的说明见 [`linux-app/README.md`](linux-app/README.md)。
 
 ## 跨项目 SSO 测试
 

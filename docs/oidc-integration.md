@@ -295,6 +295,25 @@ const response = await fetch("https://passport.spark-app.store/userinfo", {
 const profile = await response.json();
 ```
 
+## 6.1 Linux / 原生应用
+
+原生应用推荐 RFC 8252 模式：
+
+- public client，无 Client Secret
+- 系统浏览器登录，不用嵌入式 WebView
+- `http://127.0.0.1:<port>/callback` 回环回调
+- PKCE S256 + state + nonce
+- Token 存内存或系统密钥环
+
+仓库示例：`demo/linux-app`。
+
+```bash
+pnpm demo:linux
+```
+
+固定回环端口 `53682` 必须在 Spark Pass 中注册为精确 redirect URI。
+若修改端口，需要同步更新 Client 配置。
+
 ## 7. SSO 行为说明
 
 | 场景                    | 行为                                                                |
