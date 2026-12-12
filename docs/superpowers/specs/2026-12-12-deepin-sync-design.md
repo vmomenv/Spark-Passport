@@ -549,10 +549,14 @@ Set(ay)         # 应用 JSON 字节串
    `network` 增加隐私过滤器：解析 `contents`，只允许个人 Wi‑Fi（开放、WPA‑PSK、
    SAE），拒绝企业 EAP、VPN、PPPoE 与代理凭据。
 3. `background` 使用 `Appearance` 的 `/Background` 子路径，而不是单独的守护进程。
-4. 仍需保留 NetworkManager secret agent / polkit 路径的测试，确认 `Set` 在授权被
-   拒绝时返回错误且不会静默失败。
+4. 实测 `com.deepin.sync.Config.Get` 已返回 Wi‑Fi PSK，`Set` 原样写回也能成功，因此
+   v1 不需要单独实现 NetworkManager secret agent；仍需在 `Set` 失败时把状态标记为
+   失败，不能静默忽略。
 5. `Get` 返回的 JSON 已包含明文 Wi‑Fi 密码，daemon 必须只把它交给同步服务端的
    加密请求，禁止写日志、审计或 D-Bus 调试输出。
+6. `UserInfo["UserID"]` 以十进制字符串暴露给 Qt 客户端，避免 Qt5 泛型
+   `QDBusInterface` 在解析嵌套 `a{sv}` 中的 64 位整数时失败；控制中心用
+   `toLongLong()` 读取仍然有效。
 
 ## 12.8 测试修正
 
