@@ -128,9 +128,12 @@ spark-pass-deepin-sync-server（新）
 
 每个模块一个独立适配器，负责采集、应用和冲突合并：
 
+> 2026-12-12 修正：所有模块统一通过目标守护进程的
+> `com.deepin.sync.Config.Get/Set` 读写，详见 12.10。下表列出实际服务。
+
 | 模块        | 数据来源                           | 说明                                       |
 | ----------- | ---------------------------------- | ------------------------------------------ |
-| network     | NetworkManager / DDE Network D-Bus | 包含 Wi‑Fi SSID、安全类型、密码、代理、DNS |
+| network     | `com.deepin.daemon.Network` | 包含 Wi‑Fi SSID、安全类型、密码、DNS 的 JSON |
 | audio       | DDE Audio D-Bus                    | 音量、输出设备、声音主题                   |
 | peripherals | DDE InputDevices                   | 鼠标、触控板、键盘                         |
 | updater     | 更新设置                           | 自动更新、镜像源                           |
@@ -483,6 +486,73 @@ userInfo().value("UserID").toLongLong() <= 0
 ## 12.7 客户端技术栈修正
 
 旧客户端是 Qt Widgets + Dtk，不是 QML。改造沿用 Qt Widgets，避免重写。
+
+同步守护进程使用 **Go 1.27**，与系统核心 `dde-session-daemon` / `dde-system-daemon`
+保持一致：单静态二进制、`github.com/godbus/dbus/v5` 提供 D-Bus、`go-oidc` +
+`golang.org/x/oauth2` 处理 OIDC。理由：
+
+- 本机 `dde-session-daemon` 为 Go 1.27.4 + cgo + GLib/Gio；
+- GXDE 辅助守护进程有 Python + pydbus，但核心设置守护进程是 Go；
+- 长时间运行、处理 Token 与 Wi‑Fi 密码的进程更适合静态类型与单二进制部署；
+- 不引入 Python 运行时、GI 版本和 `PYTHONPATH` 依赖。
+
+## 12.10 已安装 DDE 守护进程自带 `com.deepin.sync.Config`（2026-12-12 实测）
+
+原设计假设需要为每个模块编写独立的 DDE D-Bus / NetworkManager 适配器。实测本机
+GXDE 6.1 后确认：各设置守护进程已经导出 `com.deepin.sync.Config`：
+
+```text
+Get() -> ay     # UTF-8 JSON 字节串
+Set(ay)         # 应用 JSON 字节串
+```
+
+已确认可用且返回真实配置的模块：
+
+| 模块 | 服务 | 对象路径 |
+| --- | --- | --- |
+| appearance | `com.deepin.daemon.Appearance` | `/com/deepin/daemon/Appearance` |
+| background | `com.deepin.daemon.Appearance` | `/com/deepin/daemon/Appearance/Background` |
+| audio | `com.deepin.daemon.Audio` | `/com/deepin/daemon/Audio` |
+| peripherals | `com.deepin.daemon.InputDevices` | `/com/deepin/daemon/InputDevices` |
+| updater | `com.deepin.LastoreSessionHelper` | `/com/deepin/LastoreSessionHelper` |
+| dock | `com.deepin.dde.daemon.Dock` | `/com/deepin/dde/daemon/Dock` |
+| launcher | `com.deepin.dde.daemon.Launcher` | `/com/deepin/dde/daemon/Launcher` |
+| screensaver | `com.deepin.daemon.ScreenSaver` | `/com/deepin/daemon/ScreenSaver` |
+| power | `com.deepin.daemon.Power` | `/com/deepin/daemon/Power` |
+| screen_edge | `com.deepin.daemon.Zone` | `/com/deepin/daemon/Zone` |
+| network | `com.deepin.daemon.Network` | `/com/deepin/daemon/Network` |
+
+所有载荷都是带 `"version": "1.0"` 的 JSON 对象，例如：
+
+```json
+{
+  "version": "1.0",
+  "font_size": 9,
+  "gtk": "deepin-dark",
+  "icon": "deepin",
+  "cursor": "deepin",
+  "font_standard": "Noto Sans CJK TC",
+  "font_monospace": "Noto Mono"
+}
+```
+
+`network` 返回 `connections[]`，每项包含 `type`、`filename` 和 `contents`；`contents`
+是 `.nmconnection` 文件的 Base64 文本，**包含 Wi‑Fi PSK 明文**。实测包含 `wpa-psk`
+与开放网络。
+
+因此修正设计：
+
+1. 同步守护进程不再为每个模块直接调用 DDE 属性接口，而是统一代理
+   `com.deepin.sync.Config.Get/Set`。这既覆盖 10 个控制中心模块，又避免重新实现
+   每个守护进程的完整设置协议。
+2. 服务端载荷校验从“自定义 Wi‑Fi 结构”改为“带 `version` 的 JSON 对象”，并为
+   `network` 增加隐私过滤器：解析 `contents`，只允许个人 Wi‑Fi（开放、WPA‑PSK、
+   SAE），拒绝企业 EAP、VPN、PPPoE 与代理凭据。
+3. `background` 使用 `Appearance` 的 `/Background` 子路径，而不是单独的守护进程。
+4. 仍需保留 NetworkManager secret agent / polkit 路径的测试，确认 `Set` 在授权被
+   拒绝时返回错误且不会静默失败。
+5. `Get` 返回的 JSON 已包含明文 Wi‑Fi 密码，daemon 必须只把它交给同步服务端的
+   加密请求，禁止写日志、审计或 D-Bus 调试输出。
 
 ## 12.8 测试修正
 
