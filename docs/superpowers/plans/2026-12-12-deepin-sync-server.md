@@ -4,7 +4,7 @@
 
 **Goal:** Build a standalone encrypted sync server that authenticates devices with Spark Pass OIDC and stores all 10 GXDE Cloud Sync modules, including Wi-Fi passwords, with server-managed encryption.
 
-**Architecture:** New TypeScript service in `<workspace>/spark-pass-deepin-sync-server`. Spark Pass access tokens are verified via introspection; each device additionally presents a server-issued device token. Module payloads are encrypted with a per-account DEK, which is wrapped by a master key.
+**Architecture:** New TypeScript service in `<workspace>/spark-pass-sync-server`. Spark Pass access tokens are verified via introspection; each device additionally presents a server-issued device token. Module payloads are encrypted with a per-account DEK, which is wrapped by a master key.
 
 **Tech Stack:** Node.js 22, TypeScript 5.9, Express 5, Prisma 6, PostgreSQL 17, Redis 7, Zod 4, Vitest 5, Supertest 7.
 

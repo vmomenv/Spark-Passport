@@ -37,9 +37,9 @@
 ### Task 1: 服务端接受真实 DDE 载荷并过滤 Wi‑Fi
 
 **Files:**
-- Modify: `spark-pass-deepin-sync-server/src/sync/modules.ts`
-- Create: `spark-pass-deepin-sync-server/src/sync/modules.test.ts`
-- Modify: `spark-pass-deepin-sync-server/tests/sync.integration.test.ts`
+- Modify: `spark-pass-sync-server/src/sync/modules.ts`
+- Create: `spark-pass-sync-server/src/sync/modules.test.ts`
+- Modify: `spark-pass-sync-server/tests/sync.integration.test.ts`
 
 **Interfaces:**
 - Consumes: `SYNC_MODULES`, `validateModuleData(module: SyncModule, data: unknown): unknown`。
@@ -120,8 +120,8 @@ Expected: 全部通过。
 - [ ] **Step 7: 提交**
 
 ```bash
-git -C <workspace>/spark-pass-deepin-sync-server add src/sync/modules.ts src/sync/modules.test.ts tests/sync.integration.test.ts
-git -C <workspace>/spark-pass-deepin-sync-server commit -m "feat: accept real DDE sync payloads and filter network secrets"
+git -C <workspace>/spark-pass-sync-server add src/sync/modules.ts src/sync/modules.test.ts tests/sync.integration.test.ts
+git -C <workspace>/spark-pass-sync-server commit -m "feat: accept real DDE sync payloads and filter network secrets"
 ```
 
 ---
@@ -172,13 +172,13 @@ git -C <workspace>/Spark-Passport commit -m "chore: seed deepin sync oidc client
 ### Task 3: Go 守护进程骨架、配置与凭证存储
 
 **Files:**
-- Create: `spark-pass-deepin-client/daemon/go.mod`
-- Create: `spark-pass-deepin-client/daemon/cmd/spark-pass-deepin-sync-daemon/main.go`
-- Create: `spark-pass-deepin-client/daemon/internal/config/config.go`
-- Create: `spark-pass-deepin-client/daemon/internal/credentials/store.go`
-- Create: `spark-pass-deepin-client/daemon/internal/logging/logging.go`
-- Test: `spark-pass-deepin-client/daemon/internal/config/config_test.go`
-- Test: `spark-pass-deepin-client/daemon/internal/credentials/store_test.go`
+- Create: `spark-pass-client/daemon/go.mod`
+- Create: `spark-pass-client/daemon/cmd/spark-pass-deepin-sync-daemon/main.go`
+- Create: `spark-pass-client/daemon/internal/config/config.go`
+- Create: `spark-pass-client/daemon/internal/credentials/store.go`
+- Create: `spark-pass-client/daemon/internal/logging/logging.go`
+- Test: `spark-pass-client/daemon/internal/config/config_test.go`
+- Test: `spark-pass-client/daemon/internal/credentials/store_test.go`
 
 **Interfaces:**
 - Produces:
@@ -194,7 +194,7 @@ git -C <workspace>/Spark-Passport commit -m "chore: seed deepin sync oidc client
 Run:
 
 ```bash
-cd <workspace>/spark-pass-deepin-client/daemon
+cd <workspace>/spark-pass-client/daemon
 go mod init spark-pass-deepin-sync-daemon
 go get github.com/godbus/dbus/v5@latest
 go get github.com/zalando/go-keyring@latest
@@ -235,8 +235,8 @@ Expected: PASS。
 - [ ] **Step 6: 提交**
 
 ```bash
-git -C <workspace>/spark-pass-deepin-client add daemon
-git -C <workspace>/spark-pass-deepin-client commit -m "feat(daemon): add Go module, config and credential store"
+git -C <workspace>/spark-pass-client add daemon
+git -C <workspace>/spark-pass-client commit -m "feat(daemon): add Go module, config and credential store"
 ```
 
 ---
@@ -244,11 +244,11 @@ git -C <workspace>/spark-pass-deepin-client commit -m "feat(daemon): add Go modu
 ### Task 4: D-Bus 服务与双 bus name
 
 **Files:**
-- Create: `spark-pass-deepin-client/daemon/internal/dbus/service.go`
-- Create: `spark-pass-deepin-client/daemon/internal/dbus/properties.go`
-- Create: `spark-pass-deepin-client/daemon/internal/dbus/types.go`
-- Create: `spark-pass-deepin-client/daemon/internal/dbus/service_test.go`
-- Modify: `spark-pass-deepin-client/daemon/cmd/spark-pass-deepin-sync-daemon/main.go`
+- Create: `spark-pass-client/daemon/internal/dbus/service.go`
+- Create: `spark-pass-client/daemon/internal/dbus/properties.go`
+- Create: `spark-pass-client/daemon/internal/dbus/types.go`
+- Create: `spark-pass-client/daemon/internal/dbus/service_test.go`
+- Modify: `spark-pass-client/daemon/cmd/spark-pass-deepin-sync-daemon/main.go`
 
 **Interfaces:**
 - Consumes: `Session` interface
@@ -321,8 +321,8 @@ Expected: PASS。
 - [ ] **Step 5: 提交**
 
 ```bash
-git -C <workspace>/spark-pass-deepin-client add daemon
-git -C <workspace>/spark-pass-deepin-client commit -m "feat(daemon): export deepin sync dbus contract in Go"
+git -C <workspace>/spark-pass-client add daemon
+git -C <workspace>/spark-pass-client commit -m "feat(daemon): export deepin sync dbus contract in Go"
 ```
 
 ---
@@ -330,10 +330,10 @@ git -C <workspace>/spark-pass-deepin-client commit -m "feat(daemon): export deep
 ### Task 5: Spark Pass OIDC 登录、设备注册与 API 客户端
 
 **Files:**
-- Create: `spark-pass-deepin-client/daemon/internal/oidc/client.go`
-- Create: `spark-pass-deepin-client/daemon/internal/api/client.go`
-- Create: `spark-pass-deepin-client/daemon/internal/oidc/client_test.go`
-- Create: `spark-pass-deepin-client/daemon/internal/api/client_test.go`
+- Create: `spark-pass-client/daemon/internal/oidc/client.go`
+- Create: `spark-pass-client/daemon/internal/api/client.go`
+- Create: `spark-pass-client/daemon/internal/oidc/client_test.go`
+- Create: `spark-pass-client/daemon/internal/api/client_test.go`
 
 **Interfaces:**
 - Produces:
@@ -397,8 +397,8 @@ Expected: PASS。
 - [ ] **Step 6: 提交**
 
 ```bash
-git -C <workspace>/spark-pass-deepin-client add daemon
-git -C <workspace>/spark-pass-deepin-client commit -m "feat(daemon): add spark pass oidc and sync api client"
+git -C <workspace>/spark-pass-client add daemon
+git -C <workspace>/spark-pass-client commit -m "feat(daemon): add spark pass oidc and sync api client"
 ```
 
 ---
@@ -406,11 +406,11 @@ git -C <workspace>/spark-pass-deepin-client commit -m "feat(daemon): add spark p
 ### Task 6: DDE 模块端点与同步引擎
 
 **Files:**
-- Create: `spark-pass-deepin-client/daemon/internal/modules/modules.go`
-- Create: `spark-pass-deepin-client/daemon/internal/engine/engine.go`
-- Create: `spark-pass-deepin-client/daemon/internal/state/state.go`
-- Create: `spark-pass-deepin-client/daemon/internal/modules/modules_test.go`
-- Create: `spark-pass-deepin-client/daemon/internal/engine/engine_test.go`
+- Create: `spark-pass-client/daemon/internal/modules/modules.go`
+- Create: `spark-pass-client/daemon/internal/engine/engine.go`
+- Create: `spark-pass-client/daemon/internal/state/state.go`
+- Create: `spark-pass-client/daemon/internal/modules/modules_test.go`
+- Create: `spark-pass-client/daemon/internal/engine/engine_test.go`
 
 **Interfaces:**
 - Produces:
@@ -487,8 +487,8 @@ Expected: PASS。
 - [ ] **Step 6: 提交**
 
 ```bash
-git -C <workspace>/spark-pass-deepin-client add daemon
-git -C <workspace>/spark-pass-deepin-client commit -m "feat(daemon): sync DDE modules through com.deepin.sync.Config"
+git -C <workspace>/spark-pass-client add daemon
+git -C <workspace>/spark-pass-client commit -m "feat(daemon): sync DDE modules through com.deepin.sync.Config"
 ```
 
 ---
@@ -496,9 +496,9 @@ git -C <workspace>/spark-pass-deepin-client commit -m "feat(daemon): sync DDE mo
 ### Task 7: 登录/登出编排、刷新与自动同步
 
 **Files:**
-- Create: `spark-pass-deepin-client/daemon/internal/session/session.go`
-- Create: `spark-pass-deepin-client/daemon/internal/session/session_test.go`
-- Modify: `spark-pass-deepin-client/daemon/cmd/spark-pass-deepin-sync-daemon/main.go`
+- Create: `spark-pass-client/daemon/internal/session/session.go`
+- Create: `spark-pass-client/daemon/internal/session/session_test.go`
+- Modify: `spark-pass-client/daemon/cmd/spark-pass-deepin-sync-daemon/main.go`
 
 **Interfaces:**
 - Produces: `session.Manager` 实现 Task 4 的 `Session` 接口；
@@ -538,8 +538,8 @@ Expected: PASS。
 - [ ] **Step 5: 提交**
 
 ```bash
-git -C <workspace>/spark-pass-deepin-client add daemon
-git -C <workspace>/spark-pass-deepin-client commit -m "feat(daemon): orchestrate login, refresh and automatic sync"
+git -C <workspace>/spark-pass-client add daemon
+git -C <workspace>/spark-pass-client commit -m "feat(daemon): orchestrate login, refresh and automatic sync"
 ```
 
 ---
@@ -547,14 +547,14 @@ git -C <workspace>/spark-pass-deepin-client commit -m "feat(daemon): orchestrate
 ### Task 8: 打包、D-Bus 激活与控制中心门控
 
 **Files:**
-- Create: `spark-pass-deepin-client/daemon/data/com.deepin.sync.Daemon.service`
-- Create: `spark-pass-deepin-client/daemon/data/com.deepin.deepinid.service`
-- Create: `spark-pass-deepin-client/daemon/data/spark-pass-deepin-sync.service`
-- Create: `spark-pass-deepin-client/daemon/scripts/install-dev.sh`
-- Create: `spark-pass-deepin-client/daemon/scripts/uninstall-dev.sh`
-- Create: `spark-pass-deepin-client/daemon/cmd/spark-pass-sync/main.go`
-- Create: `spark-pass-deepin-client/daemon/scripts/install_test.sh`
-- Modify: `spark-pass-deepin-client/CMakeLists.txt`
+- Create: `spark-pass-client/daemon/data/com.deepin.sync.Daemon.service`
+- Create: `spark-pass-client/daemon/data/com.deepin.deepinid.service`
+- Create: `spark-pass-client/daemon/data/spark-pass-deepin-sync.service`
+- Create: `spark-pass-client/daemon/scripts/install-dev.sh`
+- Create: `spark-pass-client/daemon/scripts/uninstall-dev.sh`
+- Create: `spark-pass-client/daemon/cmd/spark-pass-sync/main.go`
+- Create: `spark-pass-client/daemon/scripts/install_test.sh`
+- Modify: `spark-pass-client/CMakeLists.txt`
 
 **Interfaces:**
 - Produces: 安装到
@@ -592,8 +592,8 @@ Expected: PASS。
 - [ ] **Step 5: 提交**
 
 ```bash
-git -C <workspace>/spark-pass-deepin-client add daemon CMakeLists.txt
-git -C <workspace>/spark-pass-deepin-client commit -m "feat(daemon): add packaging and control center gate"
+git -C <workspace>/spark-pass-client add daemon CMakeLists.txt
+git -C <workspace>/spark-pass-client commit -m "feat(daemon): add packaging and control center gate"
 ```
 
 ---
@@ -601,8 +601,8 @@ git -C <workspace>/spark-pass-deepin-client commit -m "feat(daemon): add packagi
 ### Task 9: 真实控制中心联调
 
 **Files:**
-- Create: `spark-pass-deepin-client/daemon/tests/control_center_test.go`
-- Create: `spark-pass-deepin-client/docs/control-center-integration.md`
+- Create: `spark-pass-client/daemon/tests/control_center_test.go`
+- Create: `spark-pass-client/docs/control-center-integration.md`
 
 **Interfaces:**
 - Consumes: 已安装 daemon 与真实 `gxde-control-center`。
@@ -639,8 +639,8 @@ systemctl --user restart spark-pass-deepin-sync
 - [ ] **Step 5: 提交**
 
 ```bash
-git -C <workspace>/spark-pass-deepin-client add daemon docs
-git -C <workspace>/spark-pass-deepin-client commit -m "test: verify control center cloud sync integration"
+git -C <workspace>/spark-pass-client add daemon docs
+git -C <workspace>/spark-pass-client commit -m "test: verify control center cloud sync integration"
 ```
 
 ---
@@ -648,11 +648,11 @@ git -C <workspace>/spark-pass-deepin-client commit -m "test: verify control cent
 ### Task 10: 客户端登录窗口改造
 
 **Files:**
-- Modify: `spark-pass-deepin-client/src/ui/login_window.cpp`
-- Modify: `spark-pass-deepin-client/src/ui/login_window.h`
-- Modify: `spark-pass-deepin-client/src/main.cpp`
-- Modify: `spark-pass-deepin-client/src/CMakeLists.txt`
-- Create: `spark-pass-deepin-client/daemon/tests/client_login_test.go`
+- Modify: `spark-pass-client/src/ui/login_window.cpp`
+- Modify: `spark-pass-client/src/ui/login_window.h`
+- Modify: `spark-pass-client/src/main.cpp`
+- Modify: `spark-pass-client/src/CMakeLists.txt`
+- Create: `spark-pass-client/daemon/tests/client_login_test.go`
 
 **Interfaces:**
 - Consumes: daemon `Login()`、`Logout()`、`UserInfo`。
@@ -686,7 +686,7 @@ Expected: FAIL。
 Run:
 
 ```bash
-cd <workspace>/spark-pass-deepin-client
+cd <workspace>/spark-pass-client
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
 cmake --build build -j$(nproc)
 cd daemon && dbus-run-session -- go test ./tests -run TestClientLogin -v
@@ -697,8 +697,8 @@ Expected: 构建成功，测试 PASS。
 - [ ] **Step 5: 提交**
 
 ```bash
-git -C <workspace>/spark-pass-deepin-client add src CMakeLists.txt daemon docs
-git -C <workspace>/spark-pass-deepin-client commit -m "feat(client): replace deepin id web login with spark pass daemon login"
+git -C <workspace>/spark-pass-client add src CMakeLists.txt daemon docs
+git -C <workspace>/spark-pass-client commit -m "feat(client): replace deepin id web login with spark pass daemon login"
 ```
 
 ---
@@ -706,8 +706,8 @@ git -C <workspace>/spark-pass-deepin-client commit -m "feat(client): replace dee
 ### Task 11: 端到端双设备验证
 
 **Files:**
-- Create: `spark-pass-deepin-client/daemon/tests/e2e_two_device_test.go`
-- Create: `spark-pass-deepin-client/docs/e2e-two-device.md`
+- Create: `spark-pass-client/daemon/tests/e2e_two_device_test.go`
+- Create: `spark-pass-client/docs/e2e-two-device.md`
 
 **Interfaces:**
 - Consumes: 两个独立 `SPARK_PASS_SYNC_STATE_DIR` 的 daemon 实例、真实服务端、真实 DDE。
@@ -737,8 +737,8 @@ Expected: PASS；结果写入 `docs/e2e-two-device.md`。
 - [ ] **Step 5: 提交**
 
 ```bash
-git -C <workspace>/spark-pass-deepin-client add daemon docs
-git -C <workspace>/spark-pass-deepin-client commit -m "test: verify two-device sync including wifi passwords"
+git -C <workspace>/spark-pass-client add daemon docs
+git -C <workspace>/spark-pass-client commit -m "test: verify two-device sync including wifi passwords"
 ```
 
 ---

@@ -11,7 +11,7 @@
 
 - 身份认证：Spark Pass OIDC
 - 客户端：改造 `deepin-deepinid-client`，新增同步守护进程
-- 服务端：新建 `spark-pass-deepin-sync-server`
+- 服务端：新建 `spark-pass-sync-server`
 - 同步模块：Network、Sound、Mouse、Update、Dock、Launcher、Wallpaper、
   Theme、Power、Corner
 - Wi‑Fi：包含密码，新设备登录后自动恢复
@@ -50,7 +50,7 @@ spark-pass-deepin-sync-daemon（新）
   └── HTTPS 客户端
         │
         ▼
-spark-pass-deepin-sync-server（新）
+spark-pass-sync-server（新）
   ├── Spark Pass Access Token 校验（/userinfo）
   ├── 设备与模块记录
   ├── AES-256-GCM 加密存储
@@ -59,12 +59,12 @@ spark-pass-deepin-sync-server（新）
 
 两个新项目：
 
-1. `<workspace>/spark-pass-deepin-client`
+1. `<workspace>/spark-pass-client`
    - 基于 `GXDE-OS/deepin-deepinid-client`
    - Qt/QML/QWebEngine 登录 UI 改为 Spark Pass
    - 新增 `spark-pass-deepin-sync-daemon`
    - 包名/二进制保持控制中心可调用的 D-Bus 服务名
-2. `<workspace>/spark-pass-deepin-sync-server`
+2. `<workspace>/spark-pass-sync-server`
    - Node.js + TypeScript + Express + Prisma + PostgreSQL
    - 独立部署，复用 Spark Pass 作为 IdP
    - 不进入现有 Spark Pass Monorepo，避免耦合

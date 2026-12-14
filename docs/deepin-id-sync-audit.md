@@ -145,7 +145,7 @@ Deepin ID 服务端和同步后端**没有公开源码**，无法克隆改造。
 
 ## 7. 建议的两个新项目
 
-### 项目 A：`spark-pass-deepin-client`
+### 项目 A：`spark-pass-client`
 
 基于 `GXDE-OS/deepin-deepinid-client`：
 
@@ -157,10 +157,10 @@ Deepin ID 服务端和同步后端**没有公开源码**，无法克隆改造。
 已克隆到：
 
 ```text
-<workspace>/spark-pass-deepin-client
+<workspace>/spark-pass-client
 ```
 
-### 项目 B：`spark-pass-deepin-sync-server`（待确认）
+### 项目 B：`spark-pass-sync-server`（待确认）
 
 由于 Deepin 同步服务端闭源，这是新建项目，不是 fork：
 
