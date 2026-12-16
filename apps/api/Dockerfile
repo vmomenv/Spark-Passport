@@ -12,7 +12,7 @@ COPY packages/shared/package.json packages/shared/package.json
 RUN pnpm install --frozen-lockfile
 
 COPY . .
-RUN pnpm --filter @spark-pass/database generate \
+RUN pnpm --filter @spark-pass/database build \
   && pnpm --filter @spark-pass/shared build \
   && pnpm --filter @spark-pass/api build
 
