@@ -12,6 +12,7 @@ export interface CreateOidcProviderOptions {
   sessionSecret: string;
   clientSecretEncryptionKey: string;
   secureCookies: boolean;
+  trustProxy?: boolean;
   webUrl?: string;
 }
 
@@ -118,5 +119,10 @@ export async function createOidcProvider(options: CreateOidcProviderOptions): Pr
     },
   };
 
-  return new Provider(options.issuer, configuration);
+  const provider = new Provider(options.issuer, configuration);
+  // oidc-provider is a standalone Koa application; Express's trust proxy
+  // setting does not propagate to it. Without this it builds discovery and
+  // authorization URLs from the http:// hop behind the reverse proxy.
+  provider.proxy = options.trustProxy ?? false;
+  return provider;
 }

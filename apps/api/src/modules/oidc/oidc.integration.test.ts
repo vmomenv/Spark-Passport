@@ -125,6 +125,7 @@ describeIntegration("OpenID Connect provider", () => {
       sessionSecret: "session-secret-0123456789abcdef0123456789abcdef",
       clientSecretEncryptionKey: ENCRYPTION_KEY,
       secureCookies: false,
+      trustProxy: true,
     });
 
     app = createApp({
@@ -134,6 +135,7 @@ describeIntegration("OpenID Connect provider", () => {
       bridgeSecret: "bridge-secret-0123456789abcdef0123456789abcdef",
       webhookSecret: "webhook-secret-0123456789abcdef0123456789abcdef",
       secureCookies: false,
+      trustProxy: true,
       oidcProvider: provider,
     });
   });
@@ -238,6 +240,17 @@ describeIntegration("OpenID Connect provider", () => {
   async function tokenRequest(form: Record<string, string>) {
     return http().post("/token").type("form").auth(CLIENT_ID, CLIENT_SECRET).send(form);
   }
+
+  it("uses https endpoints in discovery behind a trusted reverse proxy", async () => {
+    const discovery = await request(app)
+      .get("/.well-known/openid-configuration")
+      .set("Host", "localhost:3000")
+      .set("X-Forwarded-Proto", "https");
+    expect(discovery.status).toBe(200);
+    expect(discovery.body.authorization_endpoint).toBe("https://localhost:3000/auth");
+    expect(discovery.body.token_endpoint).toBe("https://localhost:3000/token");
+    expect(discovery.body.jwks_uri).toBe("https://localhost:3000/jwks");
+  });
 
   it("serves discovery metadata and JWKS", async () => {
     const discovery = await http().get("/.well-known/openid-configuration");
