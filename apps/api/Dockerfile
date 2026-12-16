@@ -1,6 +1,10 @@
 # syntax=docker/dockerfile:1
 
 FROM node:22-alpine AS build
+ARG NPM_REGISTRY=https://registry.npmjs.org
+ARG PRISMA_ENGINES_MIRROR=https://binaries.prisma.sh
+ENV npm_config_registry=$NPM_REGISTRY
+ENV PRISMA_ENGINES_MIRROR=$PRISMA_ENGINES_MIRROR
 RUN corepack enable
 WORKDIR /app
 
